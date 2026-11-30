@@ -45,3 +45,40 @@ class ScrapManualForm(forms.Form):
             quantidade=d["quantidade"], valor=d["valor"], tipo_movimento=tipo,
             ordem=d["ordem"],
         )
+
+
+class ImportarArquivoForm(forms.Form):
+    arquivo = forms.FileField(label="Planilha do SAP (.xlsx ou .csv)")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["arquivo"].widget.attrs["class"] = "form-control"
+
+
+ROTULOS_CAMPOS = {
+    "documento_sap": "Documento SAP", "item": "Item", "data": "Data",
+    "codigo_linha": "Código da linha", "material": "Material",
+    "quantidade": "Quantidade", "valor": "Valor", "tipo_movimento": "Tipo de movimento",
+    "ordem": "Ordem",
+}
+
+
+class MapeamentoForm(forms.Form):
+    """Um select por campo, com as colunas do arquivo como opções."""
+
+    def __init__(self, *args, cabecalho, salvo, **kwargs):
+        from .planilha import CAMPOS_OBRIGATORIOS, CAMPOS_OPCIONAIS
+
+        super().__init__(*args, **kwargs)
+        colunas = [c for c in cabecalho if c.strip()]
+        presentes = {c.strip().casefold(): c for c in colunas}
+        for campo in CAMPOS_OBRIGATORIOS + CAMPOS_OPCIONAIS:
+            obrigatorio = campo in CAMPOS_OBRIGATORIOS
+            opcoes = [(c, c) for c in colunas]
+            opcoes.insert(0, ("", "— escolha —" if obrigatorio else "— não mapear —"))
+            self.fields[campo] = forms.ChoiceField(
+                label=ROTULOS_CAMPOS[campo], choices=opcoes, required=obrigatorio,
+                initial=presentes.get((salvo.get(campo) or "").strip().casefold(), ""),
+                error_messages={"required": "Campo obrigatório: escolha uma coluna."},
+                widget=forms.Select(attrs={"class": "form-select"}),
+            )
