@@ -67,7 +67,7 @@ def extrato(request, pk):
         "competencias": competencias,
         "lancamentos": lancamentos,
         "lider_atual": linha.lider_atual,
-        "pode_pedir": linha.lider_atual == request.user,
+        "pode_pedir": linha.ativa and linha.lider_atual == request.user,
     })
 
 

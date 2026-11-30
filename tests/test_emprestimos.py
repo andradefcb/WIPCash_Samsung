@@ -406,3 +406,13 @@ def test_chefia_nao_decide_pedido_de_competencia_anterior(db, linha, linha_b, ac
     assert aceito.status == StatusPedido.AGUARDANDO_APROVACAO
     assert not Lancamento.objects.filter(referencia=f"emprestimo:{aceito.id}").exists()
     assert saldo(linha) == 0 and saldo(linha_b) == Decimal("500.00")
+
+
+@pytest.mark.parametrize("inativa", ["solicitante", "credora"])
+def test_pedir_recusa_linha_inativa(db, linha, credora_com_saldo, lider, inativa):
+    alvo = linha if inativa == "solicitante" else credora_com_saldo
+    Linha.objects.filter(pk=alvo.pk).update(ativa=False)
+    alvo.refresh_from_db()
+    with pytest.raises(EmprestimoErro, match="inativa"):
+        pedir(linha, credora_com_saldo, Decimal("10"), "x", por=lider)
+    assert not PedidoEmprestimo.objects.exists()

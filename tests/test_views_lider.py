@@ -140,3 +140,11 @@ def test_papel_requerido_admin_passa(rf, admin_user, lider):
     req.user = lider
     with pytest.raises(PermissionDenied):
         v(req)
+
+
+def test_linha_inativa_nao_mostra_pedir_emprestimo(client, lider, linha):
+    client.force_login(lider)
+    assert "Pedir empréstimo" in client.get(f"/linhas/{linha.pk}/").content.decode()
+    linha.ativa = False
+    linha.save()
+    assert "Pedir empréstimo" not in client.get(f"/linhas/{linha.pk}/").content.decode()

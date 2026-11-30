@@ -125,6 +125,10 @@ def pedir(solicitante: Linha, credora: Linha, valor: Decimal, motivo: str, por) 
         raise EmprestimoErro("Só o líder atual da linha solicitante pode pedir empréstimo.")
     if solicitante.pk == credora.pk:
         raise EmprestimoErro("A linha não pode pedir empréstimo a si mesma.")
+    if not solicitante.ativa:
+        raise EmprestimoErro("A linha solicitante está inativa.")
+    if not credora.ativa:
+        raise EmprestimoErro("A linha credora está inativa.")
     try:
         valor = Decimal(valor).quantize(CENTAVOS)
     except (InvalidOperation, TypeError, ValueError):
