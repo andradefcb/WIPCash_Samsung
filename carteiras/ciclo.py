@@ -37,7 +37,11 @@ def abrir_mes(competencia: date | None = None) -> ResultadoAbertura:
     # Import local: carteiras não depende de emprestimos ao carregar (emprestimos depende de carteiras).
     from emprestimos.services import cancelar_pendentes_antes_de
 
-    resultado.emprestimos_cancelados = cancelar_pendentes_antes_de(competencia)
+    # Abrir um mês futuro (ex.: --competencia do mês seguinte) não pode cancelar os
+    # pedidos do mês corrente: só caem os de competências já encerradas.
+    resultado.emprestimos_cancelados = cancelar_pendentes_antes_de(
+        min(competencia, competencia_atual())
+    )
 
     referencia = f"orcamento:{competencia:%Y-%m}"
     for linha in Linha.objects.filter(ativa=True).order_by("id"):

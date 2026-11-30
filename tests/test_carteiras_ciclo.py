@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -8,7 +8,7 @@ from django.core.management.base import CommandError
 from carteiras.ciclo import abrir_mes
 from carteiras.models import Lancamento, OrcamentoMensal, TipoLancamento
 from carteiras import ciclo
-from carteiras.services import lancar, saldo
+from carteiras.services import competencia_atual, lancar, saldo
 from notificacoes.models import EmailEnviado
 
 NOV, DEZ = date(2026, 11, 1), date(2026, 12, 1)
@@ -118,21 +118,47 @@ def test_falha_de_email_nao_quebra_abertura(db, linha, linha_b, admin_user, monk
     assert "Falha ao enviar aviso" in caplog.text
 
 
+def _mes_anterior(c):
+    return (c - timedelta(days=1)).replace(day=1)
+
+
+def _mes_seguinte(c):
+    return (c + timedelta(days=32)).replace(day=1)
+
+
 def test_abertura_cancela_emprestimos_pendentes_de_meses_anteriores(db, linha, linha_b, lider, lider_b):
     from emprestimos.models import PedidoEmprestimo, StatusPedido
     from emprestimos.services import pedir, responder_credor
 
+    atual = competencia_atual()
     lancar(linha_b, Decimal("500"), TipoLancamento.ORCAMENTO, "o")
     antigo = pedir(linha, linha_b, Decimal("10"), "a", por=lider)
     antigo_aceito = pedir(linha, linha_b, Decimal("20"), "b", por=lider)
     responder_credor(antigo_aceito, lider_b, aceita=True)
-    de_dezembro = pedir(linha, linha_b, Decimal("30"), "c", por=lider)
-    PedidoEmprestimo.objects.exclude(pk=de_dezembro.pk).update(competencia=NOV)
-    PedidoEmprestimo.objects.filter(pk=de_dezembro.pk).update(competencia=DEZ)
+    do_mes = pedir(linha, linha_b, Decimal("30"), "c", por=lider)
+    PedidoEmprestimo.objects.exclude(pk=do_mes.pk).update(competencia=_mes_anterior(atual))
 
-    r = abrir_mes(DEZ)
+    r = abrir_mes(atual)
 
     assert r.emprestimos_cancelados == 2
     status = dict(PedidoEmprestimo.objects.values_list("pk", "status"))
     assert status[antigo.pk] == status[antigo_aceito.pk] == StatusPedido.CANCELADO
-    assert status[de_dezembro.pk] == StatusPedido.AGUARDANDO_CREDOR
+    assert status[do_mes.pk] == StatusPedido.AGUARDANDO_CREDOR
+
+
+def test_abrir_mes_futuro_nao_cancela_pedidos_do_mes_atual(db, linha, linha_b, lider, lider_b):
+    from emprestimos.models import StatusPedido
+    from emprestimos.services import pedir, responder_credor
+
+    lancar(linha_b, Decimal("500"), TipoLancamento.ORCAMENTO, "o")
+    aguardando_credor = pedir(linha, linha_b, Decimal("10"), "a", por=lider)
+    aguardando_aprovacao = pedir(linha, linha_b, Decimal("20"), "b", por=lider)
+    responder_credor(aguardando_aprovacao, lider_b, aceita=True)
+
+    r = abrir_mes(_mes_seguinte(competencia_atual()))
+
+    assert r.emprestimos_cancelados == 0
+    aguardando_credor.refresh_from_db()
+    aguardando_aprovacao.refresh_from_db()
+    assert aguardando_credor.status == StatusPedido.AGUARDANDO_CREDOR
+    assert aguardando_aprovacao.status == StatusPedido.AGUARDANDO_APROVACAO
