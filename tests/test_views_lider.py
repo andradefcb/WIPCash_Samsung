@@ -148,3 +148,23 @@ def test_linha_inativa_nao_mostra_pedir_emprestimo(client, lider, linha):
     linha.ativa = False
     linha.save()
     assert "Pedir empréstimo" not in client.get(f"/linhas/{linha.pk}/").content.decode()
+
+
+def test_extrato_mostra_data_do_scrap(client, lider, linha, admin_user):
+    from scrap.models import OrigemScrap
+    from scrap.services import ScrapEntrada, registrar_scraps
+
+    hoje = timezone.localdate()
+    data_scrap = hoje.replace(day=1) if hoje.day != 1 else hoje
+    registrar_scraps(
+        [ScrapEntrada("4900009", "1", data_scrap, linha.codigo_sap, "M", Decimal("1"), Decimal("5"))],
+        OrigemScrap.MANUAL, admin_user,
+    )
+    lancar(linha, Decimal("10"), TipoLancamento.AJUSTE, "AJ")
+    client.force_login(lider)
+    r = client.get(f"/linhas/{linha.pk}/")
+    lancs = {l.descricao: l for l in r.context["lancamentos"]}
+    scrap = next(l for d, l in lancs.items() if d.startswith("Scrap"))
+    assert scrap.data_exibida == data_scrap
+    assert lancs["AJ"].data_exibida == timezone.localtime(lancs["AJ"].criado_em).date()
+    assert data_scrap.strftime("%d/%m/%Y") in r.content.decode()

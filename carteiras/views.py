@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core.models import Papel
@@ -27,6 +28,23 @@ def _resumo(linha, competencia):
         "orcamento": orc.valor if orc else None,
         "consumido": consumido(linha, competencia),
     }
+
+
+def _anotar_data(lancamentos):
+    """Data a exibir no extrato: a data do scrap (referência "scrap:<id>") ou a do lançamento."""
+    from scrap.models import RegistroScrap  # local: scrap depende de carteiras
+
+    ids = {
+        int(l.referencia.split(":", 1)[1])
+        for l in lancamentos
+        if l.tipo in (TipoLancamento.SCRAP, TipoLancamento.ESTORNO_SCRAP)
+        and l.referencia.startswith("scrap:") and l.referencia[6:].isdigit()
+    }
+    datas = dict(RegistroScrap.objects.filter(pk__in=ids).values_list("pk", "data")) if ids else {}
+    for l in lancamentos:
+        ref = l.referencia[6:] if l.referencia.startswith("scrap:") else ""
+        l.data_scrap = datas.get(int(ref)) if ref.isdigit() else None
+        l.data_exibida = l.data_scrap or timezone.localtime(l.criado_em).date()
 
 
 def _parse_competencia(texto):
@@ -57,9 +75,12 @@ def extrato(request, pk):
         Lancamento.objects.filter(linha=linha).values_list("competencia", flat=True).distinct()
     )
     competencias = sorted(existentes | {atual, competencia}, reverse=True)
-    lancamentos = Lancamento.objects.filter(linha=linha, competencia=competencia).order_by(
-        "-criado_em", "-id"
+    lancamentos = list(
+        Lancamento.objects.filter(linha=linha, competencia=competencia).order_by(
+            "-criado_em", "-id"
+        )
     )
+    _anotar_data(lancamentos)
     return render(request, "carteiras/extrato.html", {
         "linha": linha,
         "resumo": _resumo(linha, competencia),

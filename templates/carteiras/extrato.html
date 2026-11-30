@@ -43,7 +43,7 @@
       <tbody>
         {% for l in lancamentos %}
         <tr>
-          <td>{{ l.criado_em|date:"d/m/Y H:i" }}</td>
+          <td>{% if l.data_scrap %}<span title="Data do scrap; lançado em {{ l.criado_em|date:'d/m/Y H:i' }}">{{ l.data_scrap|date:"d/m/Y" }}</span>{% else %}{{ l.criado_em|date:"d/m/Y H:i" }}{% endif %}</td>
           <td>{{ l.get_tipo_display }}</td>
           <td>{{ l.descricao }}</td>
           <td class="text-end {% if l.valor < 0 %}text-danger{% else %}text-success{% endif %}">{{ l.valor|usd }}</td>
