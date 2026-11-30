@@ -373,3 +373,36 @@ def test_falha_de_email_nao_desfaz_aprovacao(db, linha, linha_b, aceito, supervi
     assert aceito.status == StatusPedido.APROVADO
     assert saldo(linha) == Decimal("200.00") and saldo(linha_b) == Decimal("300.00")
     assert "Falha ao enviar e-mail" in caplog.text
+
+
+def _mes_anterior():
+    from datetime import timedelta
+
+    return (services.competencia_atual() - timedelta(days=1)).replace(day=1)
+
+
+@pytest.mark.parametrize("aceita", [True, False])
+def test_credor_nao_responde_pedido_de_competencia_anterior(db, linha, credora_com_saldo, lider,
+                                                            lider_b, aceita):
+    p = pedir(linha, credora_com_saldo, Decimal("100"), "x", por=lider)
+    PedidoEmprestimo.objects.filter(pk=p.pk).update(competencia=_mes_anterior())
+    with pytest.raises(EmprestimoErro, match="competência anterior"):
+        responder_credor(p, lider_b, aceita=aceita)
+    p.refresh_from_db()
+    assert p.status == StatusPedido.AGUARDANDO_CREDOR
+    assert not Decisao.objects.filter(pedido=p).exists()
+
+
+@pytest.mark.parametrize("aprova", [True, False])
+def test_chefia_nao_decide_pedido_de_competencia_anterior(db, linha, linha_b, aceito, supervisor,
+                                                          coordenador, supervisor_b, coordenador_b,
+                                                          aprova):
+    for u in (supervisor, coordenador, supervisor_b):
+        decidir_chefia(aceito, u, aprova=True)
+    PedidoEmprestimo.objects.filter(pk=aceito.pk).update(competencia=_mes_anterior())
+    with pytest.raises(EmprestimoErro, match="competência anterior"):
+        decidir_chefia(aceito, coordenador_b, aprova=aprova)
+    aceito.refresh_from_db()
+    assert aceito.status == StatusPedido.AGUARDANDO_APROVACAO
+    assert not Lancamento.objects.filter(referencia=f"emprestimo:{aceito.id}").exists()
+    assert saldo(linha) == 0 and saldo(linha_b) == Decimal("500.00")

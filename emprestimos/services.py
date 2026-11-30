@@ -108,6 +108,12 @@ def _sincronizar(pedido, atual) -> PedidoEmprestimo:
     return pedido
 
 
+def _exigir_competencia_atual(atual) -> None:
+    """Pedido de mês já encerrado não anda mais: só o cancelamento da virada o encerra."""
+    if atual.competencia != competencia_atual():
+        raise EmprestimoErro("Pedido de competência anterior; aguarde o cancelamento automático.")
+
+
 def _concluir(atual, status):
     atual.status = status
     atual.concluido_em = timezone.now()
@@ -151,6 +157,7 @@ def responder_credor(pedido, por, aceita: bool, comentario="") -> PedidoEmpresti
         atual = _travar(pedido)
         if atual.status != StatusPedido.AGUARDANDO_CREDOR:
             raise EmprestimoErro("Este pedido não está aguardando a resposta da linha credora.")
+        _exigir_competencia_atual(atual)
         if atual.credora.lider_atual != por:
             raise EmprestimoErro("Só o líder atual da linha credora pode responder a este pedido.")
         Decisao.objects.create(
@@ -187,6 +194,7 @@ def decidir_chefia(pedido, por, aprova: bool, comentario="") -> PedidoEmprestimo
             Linha.objects.select_for_update().get(pk=pk)
         if atual.status != StatusPedido.AGUARDANDO_APROVACAO:
             raise EmprestimoErro("Este pedido não está aguardando aprovação da chefia.")
+        _exigir_competencia_atual(atual)
         pendentes = aprovadores_pendentes(atual)
         if por not in pendentes:
             if por in aprovadores_necessarios(atual):
