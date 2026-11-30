@@ -1,7 +1,7 @@
 """Ponto único de entrada do scrap: toda entrada (planilha, manual, futuro SAP) passa por aqui."""
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.db import IntegrityError, models, transaction
 from django.utils import timezone
@@ -12,7 +12,6 @@ from carteiras.models import Linha, TipoLancamento
 
 from .models import ConfiguracaoImportacao, PrecoMaterial, RegistroScrap
 
-CENTAVOS = Decimal("0.01")
 _LOTE_CONSULTA = 500  # evita estourar o limite de parâmetros do SQLite em planilhas grandes
 
 
@@ -57,8 +56,58 @@ class ResumoRegistro:
     erros: list[ResultadoEntrada] = field(default_factory=list)
 
 
+def _canonico(s: str) -> str:
+    """Tira espaços; se for só dígitos, tira também zeros à esquerda ("0001" == "1")."""
+    s = s.strip()
+    if s.isascii() and s.isdigit():
+        return s.lstrip("0") or "0"
+    return s
+
+
 def _chave(e: ScrapEntrada) -> tuple[str, str]:
-    return (e.documento_sap.strip(), e.item.strip())
+    return (_canonico(e.documento_sap), _canonico(e.item))
+
+
+def _textos(e: ScrapEntrada) -> dict[str, str]:
+    """Os campos de texto exatamente como serão gravados no RegistroScrap."""
+    doc, item = _chave(e)
+    return {
+        "documento_sap": doc,
+        "item": item,
+        "material": e.material.strip(),
+        "tipo_movimento": e.tipo_movimento.strip(),
+        "ordem": e.ordem.strip(),
+    }
+
+
+def _numero(x, campo: str, invalido: str, fora: str) -> tuple[Decimal | None, str]:
+    """Converte para Decimal (float passa por str(), para 10.1 virar 10.1 e não 10.0999...)
+    e arredonda (ROUND_HALF_UP) para as casas do campo do RegistroScrap.
+
+    Retorna (número, "") ou (None, motivo) se for inválido ou não couber no campo.
+    """
+    try:
+        d = x if isinstance(x, Decimal) else Decimal(str(x))
+    except (InvalidOperation, ValueError, TypeError):
+        return None, invalido
+    if not d.is_finite():
+        return None, invalido
+    f = RegistroScrap._meta.get_field(campo)
+    limite = Decimal(10) ** (f.max_digits - f.decimal_places)
+    if abs(d) >= limite:
+        return None, fora
+    d = d.quantize(Decimal(1).scaleb(-f.decimal_places), rounding=ROUND_HALF_UP)
+    if abs(d) >= limite:
+        return None, fora
+    return d, ""
+
+
+def _quantidade(e: ScrapEntrada) -> tuple[Decimal | None, str]:
+    return _numero(e.quantidade, "quantidade", "Quantidade inválida", "Quantidade fora do limite")
+
+
+def _valor(x) -> tuple[Decimal | None, str]:
+    return _numero(x, "valor", "Valor inválido", "Valor fora do limite")
 
 
 def _chaves_existentes(chaves: set[tuple[str, str]]) -> set[tuple[str, str]]:
@@ -82,7 +131,19 @@ def _preco_vigente(material: str, data: date) -> Decimal | None:
 
 
 def validar(entradas: list[ScrapEntrada]) -> list[ResultadoEntrada]:
-    """Classifica cada entrada como VALIDA, DUPLICADA ou ERRO. Não grava nada."""
+    """Classifica cada entrada como VALIDA, DUPLICADA ou ERRO.
+
+    Não grava scrap nem lançamento; o único efeito possível é `ConfiguracaoImportacao.obter()`
+    criar a configuração padrão, se ela ainda não existir.
+
+    Documento e item são comparados na forma canônica (`_canonico`). Dentro do lote, só a
+    primeira ocorrência VÁLIDA de uma chave conta: se a primeira ocorrência deu ERRO (por
+    exemplo, sem preço), uma ocorrência seguinte da mesma chave é avaliada normalmente e
+    pode ser VALIDA. Assim, no máximo uma entrada por chave é lançada.
+
+    Quantidade e valor podem vir como Decimal, int ou float (convertido via str()); o que não
+    for número, ou não couber no campo do RegistroScrap, vira ERRO da entrada.
+    """
     tipos_estorno = ConfiguracaoImportacao.obter().tipos_estorno
     codigos = {e.codigo_linha.strip() for e in entradas}
     linhas = {l.codigo_sap: l for l in Linha.objects.filter(codigo_sap__in=codigos, ativa=True)}
@@ -90,62 +151,70 @@ def validar(entradas: list[ScrapEntrada]) -> list[ResultadoEntrada]:
     hoje = _hoje()
     vistas: set[tuple[str, str]] = set()
     resultados = []
+    for e in entradas:
+        r = _validar_uma(e, tipos_estorno, linhas, existentes, vistas, hoje)
+        if r.status == StatusEntrada.VALIDA:
+            vistas.add(_chave(e))
+        resultados.append(r)
+    return resultados
 
-    def erro(e, motivo):
+
+def _validar_uma(e, tipos_estorno, linhas, existentes, vistas, hoje) -> ResultadoEntrada:
+    def erro(motivo):
         return ResultadoEntrada(e, StatusEntrada.ERRO, motivo)
 
-    for e in entradas:
-        chave = _chave(e)
-        codigo = e.codigo_linha.strip()
-        if not all(chave):
-            resultados.append(erro(e, "Documento SAP e item são obrigatórios"))
-            continue
-        linha = linhas.get(codigo)
-        if linha is None:
-            resultados.append(erro(e, f"Linha '{codigo}' não cadastrada"))
-            continue
-        if e.data > hoje:
-            resultados.append(erro(e, "Data do scrap no futuro"))
-            continue
-        if chave in existentes or chave in vistas:
-            resultados.append(ResultadoEntrada(e, StatusEntrada.DUPLICADA, linha=linha))
-            continue
-        estorno = (
-            e.tipo_movimento.strip() in tipos_estorno
-            or e.quantidade < 0
-            or (e.valor or 0) < 0
-        )
-        if e.valor is not None:
-            valor = abs(Decimal(e.valor))
-        else:
-            material = e.material.strip()
-            preco = _preco_vigente(material, e.data)
-            if preco is None:
-                resultados.append(erro(e, f"Material '{material}' sem preço cadastrado"))
-                continue
-            valor = abs(e.quantidade) * preco
-        valor = valor.quantize(CENTAVOS, rounding=ROUND_HALF_UP)
-        if valor == 0:
-            # `lancar` recusa valor zero; sem esta regra a importação inteira cairia.
-            resultados.append(erro(e, "Valor do scrap igual a zero"))
-            continue
-        # Só a primeira ocorrência VÁLIDA de uma chave conta; as seguintes viram duplicadas.
-        vistas.add(chave)
-        resultados.append(
-            ResultadoEntrada(e, StatusEntrada.VALIDA, linha=linha, valor=valor, estorno=estorno)
-        )
-    return resultados
+    chave = _chave(e)
+    if not all(chave):
+        return erro("Documento SAP e item são obrigatórios")
+    for campo, texto in _textos(e).items():
+        f = RegistroScrap._meta.get_field(campo)
+        if len(texto) > f.max_length:
+            return erro(f"Campo '{f.verbose_name}' excede {f.max_length} caracteres")
+    quantidade, motivo = _quantidade(e)
+    if motivo:
+        return erro(motivo)
+    valor_informado = None
+    if e.valor is not None:
+        valor_informado, motivo = _valor(e.valor)
+        if motivo:
+            return erro(motivo)
+    codigo = e.codigo_linha.strip()
+    linha = linhas.get(codigo)
+    if linha is None:
+        return erro(f"Linha '{codigo}' não cadastrada")
+    if e.data > hoje:
+        return erro("Data do scrap no futuro")
+    if chave in existentes or chave in vistas:
+        return ResultadoEntrada(e, StatusEntrada.DUPLICADA, linha=linha)
+    estorno = (
+        e.tipo_movimento.strip() in tipos_estorno
+        or quantidade < 0
+        or (valor_informado or 0) < 0
+    )
+    if valor_informado is not None:
+        valor = abs(valor_informado)
+    else:
+        material = e.material.strip()
+        preco = _preco_vigente(material, e.data)
+        if preco is None:
+            return erro(f"Material '{material}' sem preço cadastrado")
+        valor, motivo = _valor(abs(quantidade) * preco)
+        if motivo:
+            return erro(motivo)
+    if valor == 0:
+        # `lancar` recusa valor zero; sem esta regra a importação inteira cairia.
+        return erro("Valor do scrap igual a zero")
+    return ResultadoEntrada(e, StatusEntrada.VALIDA, linha=linha, valor=valor, estorno=estorno)
 
 
 def _registrar(r: ResultadoEntrada, origem, por, importacao, competencia_atual: date) -> None:
     e = r.entrada
-    doc, item = _chave(e)
-    material = e.material.strip()
+    textos = _textos(e)
+    doc, item, material = textos["documento_sap"], textos["item"], textos["material"]
+    quantidade, _ = _quantidade(e)
     reg = RegistroScrap.objects.create(
-        documento_sap=doc, item=item, data=e.data, linha=r.linha, material=material,
-        quantidade=e.quantidade, valor=r.valor, estorno=r.estorno,
-        tipo_movimento=e.tipo_movimento.strip(), ordem=e.ordem.strip(),
-        origem=origem, lancado_por=por, importacao=importacao,
+        **textos, data=e.data, linha=r.linha, quantidade=quantidade, valor=r.valor,
+        estorno=r.estorno, origem=origem, lancado_por=por, importacao=importacao,
     )
     if r.estorno:
         tipo, valor = TipoLancamento.ESTORNO_SCRAP, r.valor

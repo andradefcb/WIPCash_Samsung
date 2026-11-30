@@ -274,3 +274,88 @@ def test_lote_com_estouro_envia_um_email(db, linha, admin_user, mailoutbox, djan
     assert len(mailoutbox) == 1
     for i in range(1, 4):
         assert f"doc {i}/1" in mailoutbox[0].body
+
+
+def test_campo_longo_e_erro_sem_derrubar_o_lote(db, linha, admin_user):
+    res = validar([entrada(doc="4" * 41, valor=Decimal("10")), entrada(ordem="X" * 41, valor=Decimal("10"))])
+    assert [x.motivo for x in res] == [
+        "Campo 'documento SAP' excede 40 caracteres",
+        "Campo 'ordem de produção' excede 40 caracteres",
+    ]
+    r = registrar_scraps(
+        [entrada(doc="1", material="M" * 61, valor=Decimal("10")), entrada(doc="2", valor=Decimal("7"))],
+        OrigemScrap.PLANILHA, admin_user,
+    )
+    assert r.importadas == 1 and r.erros[0].motivo == "Campo 'material' excede 60 caracteres"
+    assert saldo(linha) == Decimal("-7.00")
+
+
+def test_campo_no_limite_e_valido(db, linha):
+    res = validar([entrada(doc="4" * 40, item="9" * 20, valor=Decimal("10"))])
+    assert res[0].status == StatusEntrada.VALIDA
+
+
+def test_numeros_fora_do_limite_sao_erro(db, linha):
+    PrecoMaterial.objects.create(material="MAT-1", preco_unitario=Decimal("100"), valido_desde=date(2026, 1, 1))
+    res = validar([
+        entrada(doc="1", quantidade=Decimal("1e11"), valor=Decimal("10")),
+        entrada(doc="2", valor=Decimal("1e12")),
+        entrada(doc="3", valor=Decimal("-999999999999.995")),
+        entrada(doc="4", quantidade=Decimal("99999999999")),  # 99999999999 × 100 não cabe em (14,2)
+        entrada(doc="5", quantidade=Decimal("99999999999.999"), valor=Decimal("999999999999.99")),
+    ])
+    assert [x.motivo for x in res] == [
+        "Quantidade fora do limite", "Valor fora do limite", "Valor fora do limite",
+        "Valor fora do limite", "",
+    ]
+    assert res[4].status == StatusEntrada.VALIDA
+
+
+def test_quantidade_arredondada_para_3_casas(db, linha, admin_user):
+    registrar_scraps([entrada(quantidade=Decimal("1.2345"), valor=Decimal("10"))], OrigemScrap.PLANILHA, admin_user)
+    assert RegistroScrap.objects.get().quantidade == Decimal("1.235")
+
+
+def test_float_convertido_via_str(db, linha, admin_user):
+    PrecoMaterial.objects.create(material="MAT-1", preco_unitario=Decimal("2"), valido_desde=date(2026, 1, 1))
+    registrar_scraps(
+        [entrada(doc="1", valor=10.1), entrada(doc="2", quantidade=2.5)], OrigemScrap.PLANILHA, admin_user
+    )
+    assert [r.valor for r in RegistroScrap.objects.order_by("documento_sap")] == [Decimal("10.10"), Decimal("5.00")]
+    assert RegistroScrap.objects.get(documento_sap="2").quantidade == Decimal("2.500")
+
+
+def test_numero_invalido_e_erro(db, linha):
+    res = validar([
+        entrada(doc="1", valor="abc"),
+        entrada(doc="2", quantidade=Decimal("NaN"), valor=Decimal("10")),
+        entrada(doc="3", valor=float("inf")),
+    ])
+    assert [x.motivo for x in res] == ["Valor inválido", "Quantidade inválida", "Valor inválido"]
+
+
+def test_zeros_a_esquerda_sao_o_mesmo_item(db, linha, admin_user):
+    registrar_scraps([entrada(doc="4900001", item="1", valor=Decimal("10"))], OrigemScrap.MANUAL, admin_user)
+    r = registrar_scraps([entrada(doc="0004900001", item="0001", valor=Decimal("10"))], OrigemScrap.PLANILHA, admin_user)
+    assert r.duplicadas == 1 and r.importadas == 0
+    assert saldo(linha) == Decimal("-10.00")
+
+
+def test_canonicaliza_o_que_e_gravado(db, linha, admin_user):
+    registrar_scraps(
+        [
+            entrada(doc=" 0004900001 ", item="0010", valor=Decimal("10")),
+            entrada(doc="4900002", item="000", valor=Decimal("10")),
+            entrada(doc="0A1", item="01", valor=Decimal("10")),
+            entrada(doc="A1", item="1", valor=Decimal("10")),
+        ],
+        OrigemScrap.PLANILHA, admin_user,
+    )
+    chaves = set(RegistroScrap.objects.values_list("documento_sap", "item"))
+    assert chaves == {("4900001", "10"), ("4900002", "0"), ("0A1", "1"), ("A1", "1")}
+    assert Lancamento.objects.filter(descricao="Scrap MAT-1 — doc 4900001/10").exists()
+
+
+def test_primeira_ocorrencia_com_erro_nao_bloqueia_a_seguinte(db, linha):
+    res = validar([entrada(), entrada(valor=Decimal("10"))])  # 1ª sem preço, 2ª com valor
+    assert [x.status for x in res] == [StatusEntrada.ERRO, StatusEntrada.VALIDA]
