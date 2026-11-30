@@ -28,4 +28,6 @@ class Command(BaseCommand):
         self.stdout.write(f"Linhas sem orçamento: {len(r.sem_orcamento)}")
         for linha in r.sem_orcamento:
             self.stdout.write(f"  - {linha.nome} ({linha.codigo_sap})")
+        if not r.aviso_enviado:
+            self.stderr.write("ERRO: não foi possível enviar o aviso de linhas sem orçamento aos admins.")
         self.stdout.write(f"Empréstimos pendentes cancelados: {r.emprestimos_cancelados}")

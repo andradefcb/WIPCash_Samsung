@@ -7,7 +7,9 @@ from django.core.management.base import CommandError
 
 from carteiras.ciclo import abrir_mes
 from carteiras.models import Lancamento, OrcamentoMensal, TipoLancamento
+from carteiras import ciclo
 from carteiras.services import lancar, saldo
+from notificacoes.models import EmailEnviado
 
 NOV, DEZ = date(2026, 11, 1), date(2026, 12, 1)
 
@@ -37,6 +39,7 @@ def test_sem_orcamento_avisa_admin(db, linha, admin_user, mailoutbox):
     assert r.sem_orcamento == [linha]
     assert len(mailoutbox) == 1
     assert mailoutbox[0].to == [admin_user.email]
+    assert EmailEnviado.objects.get().motivo == "sem_orcamento"
 
 
 def test_ignora_linha_inativa(db, linha, mailoutbox):
@@ -76,3 +79,39 @@ def test_comando_roda_e_imprime(db, linha, capsys):
 def test_comando_competencia_invalida(db, valor):
     with pytest.raises(CommandError, match="AAAA-MM"):
         call_command("abrir_mes", competencia=valor)
+
+
+def test_checagem_de_idempotencia_ocorre_sob_lock(db, linha, monkeypatch):
+    orc(linha, NOV, "1000")
+    eventos = []
+    original = ciclo.Linha.objects.__class__.select_for_update
+
+    def espiao(self, *a, **k):
+        eventos.append("lock")
+        return original(self, *a, **k)
+
+    monkeypatch.setattr(ciclo.Linha.objects.__class__, "select_for_update", espiao)
+    exists_original = ciclo.Lancamento.objects.__class__.filter
+
+    def filtro(self, *a, **k):
+        if k.get("referencia"):
+            eventos.append("checagem")
+        return exists_original(self, *a, **k)
+
+    monkeypatch.setattr(ciclo.Lancamento.objects.__class__, "filter", filtro)
+    abrir_mes(NOV)
+    assert eventos[:2] == ["lock", "checagem"]
+
+
+def test_falha_de_email_nao_quebra_abertura(db, linha, linha_b, admin_user, monkeypatch, caplog):
+    orc(linha, NOV, "1000")
+
+    def falha(*a, **k):
+        raise RuntimeError("smtp fora")
+
+    monkeypatch.setattr(ciclo, "enviar_email", falha)
+    r = abrir_mes(NOV)
+    assert r.aviso_enviado is False
+    assert r.sem_orcamento == [linha_b]
+    assert saldo(linha, NOV) == Decimal("1000.00")
+    assert "Falha ao enviar aviso" in caplog.text
