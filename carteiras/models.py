@@ -4,6 +4,8 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from core.models import Papel
+
 
 class _CompetenciaNormalizada(models.Model):
     """Garante que `competencia` seja sempre o dia 1 do mês (no clean e no save)."""
@@ -31,10 +33,12 @@ class Linha(models.Model):
     supervisor = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
         related_name="linhas_supervisionadas", verbose_name="supervisor",
+        limit_choices_to={"papel": Papel.SUPERVISOR},
     )
     coordenador = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
         related_name="linhas_coordenadas", verbose_name="coordenador",
+        limit_choices_to={"papel": Papel.COORDENADOR},
     )
     ativa = models.BooleanField("ativa", default=True)
 

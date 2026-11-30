@@ -30,7 +30,19 @@ class LinhaAdmin(admin.ModelAdmin):
 
 @admin.register(ResponsavelLinha)
 class ResponsavelLinhaAdmin(admin.ModelAdmin):
+    """Histórico de responsáveis: só leitura (a associação é feita em /gestao/associacao/)."""
+
     list_display = ("linha", "lider", "inicio", "fim", "associado_por")
+    list_filter = ("linha",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Lancamento)
