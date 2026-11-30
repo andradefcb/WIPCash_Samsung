@@ -21,6 +21,8 @@
         {% endif %}
         {% if user.papel == "supervisor" or user.papel == "coordenador" or user.papel == "admin" or user.is_superuser %}
         <li class="nav-item"><a class="nav-link" href="{% url 'carteiras:painel' %}">Painel</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'carteiras:associacao' %}">Associação</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'scrap:lancar' %}">Lançar scrap</a></li>
         {% endif %}
         {% if user.is_staff %}
         <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Administração</a></li>
