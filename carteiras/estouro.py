@@ -65,14 +65,18 @@ def _agendar_envio(linha, competencia, saldo_atual, lancamentos) -> None:
         f"- {l.criado_em:%d/%m/%Y %H:%M} | {l.get_tipo_display()} | {l.descricao} | {usd(l.valor)}"
         for l in lancamentos
     )
+    lider = linha.lider_atual
+    nome_lider = (
+        f"{lider.get_full_name() or lider.username} ({lider.email})" if lider else "sem líder"
+    )
     corpo = (
         f"A linha {linha.nome} ({linha.codigo_sap}) estourou o saldo.\n\n"
+        f"Líder: {nome_lider}\n"
         f"Saldo atual: {usd(saldo_atual)}\n"
         f"Orçamento da competência {competencia:%m/%Y}: {usd(orcamento)}\n\n"
         f"Lançamentos que causaram o estouro:\n{linhas_lanc}\n\n"
         f"Detalhes: {settings.WIPCASH_BASE_URL}/linhas/{linha.pk}/\n"
     )
-    lider = linha.lider_atual
     assunto = f"[WIP Cash] Saldo estourado — {linha.nome}"
     destinatarios = [linha.supervisor.email, linha.coordenador.email]
     cc = [lider.email] if lider else []

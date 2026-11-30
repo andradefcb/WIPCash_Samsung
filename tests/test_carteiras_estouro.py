@@ -26,6 +26,7 @@ def test_envia_ao_cruzar_zero(db, linha, mailoutbox, django_capture_on_commit_ca
     assert "| s |" in m.body
     assert "US$ 100,00" in m.body
     assert f"/linhas/{linha.pk}/" in m.body
+    assert "Líder: lider (lider@x.com)" in m.body
 
 
 def test_nao_reenvia_enquanto_negativo(db, linha, mailoutbox, django_capture_on_commit_callbacks):
@@ -94,6 +95,7 @@ def test_sem_lider_envia_sem_cc(db, linha, admin_user, mailoutbox, django_captur
         lancar(linha, Decimal("-150"), SCRAP, "s")
     assert len(mailoutbox) == 1
     assert mailoutbox[0].cc == []
+    assert "Líder: sem líder" in mailoutbox[0].body
 
 
 def test_rollback_nao_envia(db, linha, mailoutbox, django_capture_on_commit_callbacks):
