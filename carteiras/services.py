@@ -8,9 +8,10 @@ from django.utils import timezone
 
 from core.models import Papel
 from core.permissions import e_admin
+from core.templatetags.dinheiro import usd
 
 from . import estouro
-from .models import Lancamento, Linha, ResponsavelLinha, TipoLancamento
+from .models import Lancamento, Linha, OrcamentoMensal, ResponsavelLinha, TipoLancamento
 
 CENTAVOS = Decimal("0.01")
 
@@ -55,6 +56,50 @@ def lancar(linha, valor, tipo, descricao, por=None, referencia="", competencia=N
         )
         estouro.registrar_mudanca(linha, antes, antes + valor, lanc)
     return lanc
+
+
+def referencia_orcamento(competencia: date) -> str:
+    """Referência dos lançamentos de orçamento de uma competência (abertura e ajustes)."""
+    return f"orcamento:{competencia:%Y-%m}"
+
+
+def atualizar_orcamento(linha, competencia, novo_valor, por) -> OrcamentoMensal:
+    """Grava o orçamento da linha e leva a diferença ao saldo, se o mês já foi aberto.
+
+    - Mês já creditado (existe lançamento com a referência do orçamento): lança um AJUSTE
+      com a diferença entre o novo valor e o total já creditado por essa referência.
+    - Mês corrente ou passado ainda sem crédito (linha ativa): credita o ORCAMENTO, como
+      `abrir_mes` faria; a abertura seguinte não credita de novo (mesma referência).
+    - Mês futuro: só grava; `abrir_mes` credita na virada.
+    """
+    competencia = competencia_de(competencia)
+    novo_valor = Decimal(novo_valor).quantize(CENTAVOS)
+    referencia = referencia_orcamento(competencia)
+    with transaction.atomic():
+        Linha.objects.select_for_update().get(pk=linha.pk)
+        orc, _ = OrcamentoMensal.objects.update_or_create(
+            linha=linha, competencia=competencia, defaults={"valor": novo_valor}
+        )
+        creditados = Lancamento.objects.filter(
+            linha=linha, competencia=competencia, referencia=referencia
+        )
+        if creditados.exists():
+            ja_creditado = (creditados.aggregate(t=Sum("valor"))["t"] or Decimal("0")).quantize(
+                CENTAVOS
+            )
+            diferenca = novo_valor - ja_creditado
+            if diferenca:
+                lancar(
+                    linha, diferenca, TipoLancamento.AJUSTE,
+                    f"Ajuste de orçamento (de {usd(ja_creditado)} para {usd(novo_valor)})",
+                    por=por, referencia=referencia, competencia=competencia,
+                )
+        elif competencia <= competencia_atual() and linha.ativa and novo_valor:
+            lancar(
+                linha, novo_valor, TipoLancamento.ORCAMENTO, f"Orçamento {competencia:%m/%Y}",
+                por=por, referencia=referencia, competencia=competencia,
+            )
+    return orc
 
 
 def _pode_gerir(linha, por) -> bool:

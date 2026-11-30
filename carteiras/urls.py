@@ -10,4 +10,5 @@ urlpatterns = [
     path("gestao/", views.painel, name="painel"),
     path("gestao/associacao/", views.associacao, name="associacao"),
     path("gestao/associacao/<int:pk>/", views.associar, name="associar"),
+    path("gestao/ajuste/", views.ajuste, name="ajuste"),
 ]

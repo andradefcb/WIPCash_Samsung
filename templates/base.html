@@ -27,6 +27,7 @@
         {% endif %}
         {% if user.papel == "admin" or user.is_superuser %}
         <li class="nav-item"><a class="nav-link" href="{% url 'scrap:importar' %}">Importar scrap</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'carteiras:ajuste' %}">Ajuste</a></li>
         {% endif %}
         <li class="nav-item"><a class="nav-link" href="{% url 'emprestimos:lista' %}">Empréstimos{% pendencias_emprestimo user as n_pend %}{% if n_pend %} <span class="badge text-bg-warning">{{ n_pend }}</span>{% endif %}</a></li>
         {% if user.is_staff %}

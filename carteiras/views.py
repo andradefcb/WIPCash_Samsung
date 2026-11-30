@@ -11,10 +11,10 @@ from core.permissions import papel_requerido
 
 from emprestimos.services import pedidos_para_acao
 
-from .forms import AssociarLiderForm
-from .models import Lancamento, OrcamentoMensal
+from .forms import AjusteForm, AssociarLiderForm
+from .models import Lancamento, OrcamentoMensal, TipoLancamento
 from .services import (
-    associar_lider, competencia_atual, consumido, linhas_lideradas, linhas_visiveis,
+    associar_lider, competencia_atual, consumido, lancar, linhas_lideradas, linhas_visiveis,
     remover_lider, saldo,
 )
 
@@ -119,3 +119,20 @@ def associar(request, pk):
     except ValidationError as e:
         messages.error(request, "; ".join(e.messages))
     return redirect("carteiras:associacao")
+
+
+@papel_requerido(Papel.ADMIN)
+def ajuste(request):
+    if request.method == "POST":
+        form = AjusteForm(request.POST)
+        if form.is_valid():
+            d = form.cleaned_data
+            lancar(
+                d["linha"], d["valor"], TipoLancamento.AJUSTE,
+                f"Ajuste: {d['justificativa']}", por=request.user,
+            )
+            messages.success(request, f"Ajuste lançado em {d['linha'].nome}.")
+            return redirect("carteiras:ajuste")
+    else:
+        form = AjusteForm()
+    return render(request, "carteiras/ajuste.html", {"form": form})

@@ -88,9 +88,17 @@ Defina as variáveis de ambiente (`DATABASE_URL` etc.) no nível da máquina par
 |---|---|---|
 | Líder | Vê saldo e extrato das suas linhas; pede empréstimo; aceita ou recusa pedidos recebidos. | `/linhas/`, `/emprestimos/` |
 | Supervisor / Coordenador | Vê as linhas sob sua responsabilidade; associa líderes; aprova empréstimos; recebe e-mail de estouro; lança scrap avulso. | `/gestao/`, `/gestao/associacao/`, `/scrap/lancar/`, `/emprestimos/` |
-| Administrador | Tudo acima, mais cadastros (usuários, linhas, orçamentos, preços), importação da planilha do SAP, ajustes e estornos. | `/scrap/importar/`, `/admin/` |
+| Administrador | Tudo acima, mais cadastros (usuários, linhas, orçamentos, preços), importação da planilha do SAP, ajustes de saldo (com justificativa) e estornos de scrap avulsos. | `/scrap/importar/`, `/gestao/ajuste/`, `/admin/` |
 
 O login fica em `/conta/login/`.
+
+### Ajustes e orçamento alterado no meio do mês
+
+O extrato nunca é editado. Correções viram lançamentos:
+
+- **Ajuste manual** (`/gestao/ajuste/`, só administrador): linha, valor (positivo credita, negativo debita) e justificativa obrigatória; entra como `AJUSTE` na competência atual.
+- **Orçamento alterado no admin** depois que o mês já foi aberto: a diferença (novo − já creditado) é lançada automaticamente como `AJUSTE` ("Ajuste de orçamento (de X para Y)"). Orçamento cadastrado para o mês corrente (ou um mês passado) que ainda não tinha sido creditado é creditado na hora como `ORCAMENTO`, e o `abrir_mes` não credita de novo. Orçamento de mês futuro só é creditado pelo `abrir_mes` na virada. A competência de um orçamento existente não pode ser trocada; cadastre outro.
+- **Estorno de scrap avulso** (`/scrap/lancar/`, caixa "Estorno"): só aparece para o administrador.
 
 ## Integração SAP (futuro)
 

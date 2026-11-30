@@ -10,7 +10,7 @@ from core.models import Papel, Usuario
 from notificacoes.services import enviar_email
 
 from .models import Lancamento, Linha, OrcamentoMensal, TipoLancamento
-from .services import competencia_atual, competencia_de, lancar
+from .services import competencia_atual, competencia_de, lancar, referencia_orcamento
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +43,7 @@ def abrir_mes(competencia: date | None = None) -> ResultadoAbertura:
         min(competencia, competencia_atual())
     )
 
-    referencia = f"orcamento:{competencia:%Y-%m}"
+    referencia = referencia_orcamento(competencia)
     for linha in Linha.objects.filter(ativa=True).order_by("id"):
         # A checagem de idempotência fica sob o lock da linha: duas execuções
         # concorrentes não podem passar pelo exists() e creditar em dobro.
