@@ -95,3 +95,5 @@ EMAIL_HOST_USER = os.environ.get("EMAIL_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_PASSWORD", "")
 EMAIL_USE_TLS = _bool("EMAIL_USE_TLS", False)
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "wipcash@localhost")
+
+WIPCASH_BASE_URL = os.environ.get("WIPCASH_BASE_URL", "http://localhost:8000").rstrip("/")
