@@ -10,7 +10,7 @@ from core.models import Papel
 from core.permissions import e_admin
 
 from . import estouro
-from .models import Lancamento, Linha, ResponsavelLinha
+from .models import Lancamento, Linha, ResponsavelLinha, TipoLancamento
 
 CENTAVOS = Decimal("0.01")
 
@@ -29,6 +29,16 @@ def saldo(linha: Linha, competencia: date | None = None) -> Decimal:
         t=Sum("valor")
     )["t"]
     return (total or Decimal("0")).quantize(CENTAVOS)
+
+
+def consumido(linha: Linha, competencia: date | None = None) -> Decimal:
+    """Custo líquido de scrap (scrap menos estornos) da competência, como número positivo."""
+    competencia = competencia or competencia_atual()
+    total = Lancamento.objects.filter(
+        linha=linha, competencia=competencia,
+        tipo__in=[TipoLancamento.SCRAP, TipoLancamento.ESTORNO_SCRAP],
+    ).aggregate(t=Sum("valor"))["t"]
+    return (-(total or Decimal("0"))).quantize(CENTAVOS)
 
 
 def lancar(linha, valor, tipo, descricao, por=None, referencia="", competencia=None) -> Lancamento:

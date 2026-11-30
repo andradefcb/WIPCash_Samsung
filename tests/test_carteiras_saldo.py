@@ -35,3 +35,16 @@ def test_lancar_quantiza_e_chama_gancho(db, linha, monkeypatch):
     assert lanc.valor == Decimal("10.46")
     assert len(chamadas) == 1
     assert chamadas[0][1:3] == (Decimal("0.00"), Decimal("10.46"))
+
+
+def test_consumido_e_scrap_liquido_de_estornos(db, linha):
+    from carteiras.services import consumido
+
+    c = date(2026, 11, 1)
+    lancar(linha, Decimal("1000"), TipoLancamento.ORCAMENTO, "orç", competencia=c)
+    lancar(linha, Decimal("-200"), TipoLancamento.SCRAP, "s", competencia=c)
+    lancar(linha, Decimal("-50.50"), TipoLancamento.SCRAP, "s2", competencia=c)
+    lancar(linha, Decimal("30"), TipoLancamento.ESTORNO_SCRAP, "e", competencia=c)
+    lancar(linha, Decimal("-99"), TipoLancamento.SCRAP, "outro mês", competencia=date(2026, 12, 1))
+    assert consumido(linha, c) == Decimal("220.50")
+    assert consumido(linha, date(2026, 10, 1)) == Decimal("0.00")
