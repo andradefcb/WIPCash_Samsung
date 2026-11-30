@@ -42,3 +42,27 @@ def lider(db):
 @pytest.fixture
 def lider_b(db):
     return _criar("lider_b", Papel.LIDER)
+
+
+@pytest.fixture
+def linha(db, supervisor, coordenador, lider, admin_user):
+    from carteiras.models import Linha
+    from carteiras.services import associar_lider
+
+    obj = Linha.objects.create(
+        nome="Linha 1", codigo_sap="L01", supervisor=supervisor, coordenador=coordenador
+    )
+    associar_lider(obj, lider, por=admin_user)
+    return obj
+
+
+@pytest.fixture
+def linha_b(db, supervisor_b, coordenador_b, lider_b, admin_user):
+    from carteiras.models import Linha
+    from carteiras.services import associar_lider
+
+    obj = Linha.objects.create(
+        nome="Linha 2", codigo_sap="L02", supervisor=supervisor_b, coordenador=coordenador_b
+    )
+    associar_lider(obj, lider_b, por=admin_user)
+    return obj

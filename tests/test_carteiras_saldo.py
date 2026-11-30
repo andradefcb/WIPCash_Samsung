@@ -1,0 +1,37 @@
+from datetime import date
+from decimal import Decimal
+
+import pytest
+
+from carteiras.models import TipoLancamento
+from carteiras.services import competencia_de, lancar, saldo
+
+
+def test_saldo_soma_somente_competencia(db, linha):
+    lancar(linha, Decimal("1000"), TipoLancamento.ORCAMENTO, "orç", competencia=date(2026, 11, 1))
+    lancar(linha, Decimal("-200"), TipoLancamento.SCRAP, "s", competencia=date(2026, 11, 1))
+    lancar(linha, Decimal("500"), TipoLancamento.ORCAMENTO, "orç", competencia=date(2026, 12, 1))
+    assert saldo(linha, date(2026, 11, 1)) == Decimal("800.00")
+    assert saldo(linha, date(2026, 12, 1)) == Decimal("500.00")
+
+
+def test_saldo_vazio_e_zero(db, linha):
+    assert saldo(linha) == Decimal("0.00")
+
+
+def test_competencia_de():
+    assert competencia_de(date(2026, 10, 31)) == date(2026, 10, 1)
+
+
+def test_lancar_zero_e_invalido(db, linha):
+    with pytest.raises(ValueError):
+        lancar(linha, Decimal("0"), TipoLancamento.AJUSTE, "x")
+
+
+def test_lancar_quantiza_e_chama_gancho(db, linha, monkeypatch):
+    chamadas = []
+    monkeypatch.setattr("carteiras.estouro.registrar_mudanca", lambda *a: chamadas.append(a))
+    lanc = lancar(linha, Decimal("10.456"), TipoLancamento.AJUSTE, "x")
+    assert lanc.valor == Decimal("10.46")
+    assert len(chamadas) == 1
+    assert chamadas[0][1:3] == (Decimal("0.00"), Decimal("10.46"))
