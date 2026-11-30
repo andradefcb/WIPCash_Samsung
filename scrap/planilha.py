@@ -6,11 +6,13 @@ puderem ser lidas viram `ErroLeitura` e a leitura continua nas seguintes.
 import csv
 import io
 import re
+import zipfile
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 import openpyxl
+from openpyxl.utils.exceptions import InvalidFileException
 
 from .services import ScrapEntrada
 
@@ -20,6 +22,7 @@ CAMPOS_OPCIONAIS = ("valor", "tipo_movimento", "ordem")
 _CAMPOS_TEXTO = ("documento_sap", "item", "codigo_linha", "material", "tipo_movimento", "ordem")
 _AMOSTRA_CSV = 4096
 _RE_NUMERO = re.compile(r"\d+(\.\d+)?")
+_RE_AGRUPADO = {sep: re.compile(rf"\d{{1,3}}(?:{re.escape(sep)}\d{{3}})+") for sep in ".,"}
 _RE_INTEIRO_PONTO_ZERO = re.compile(r"(\d+)\.0+")
 
 
@@ -35,8 +38,10 @@ def parse_decimal(v) -> Decimal:
     Regras para texto:
     - Se `,` e `.` aparecem, o último dos dois é o separador decimal ("1.234,56", "1,234.56").
     - Se só a vírgula aparece, ela é o decimal ("1234,5").
-    - Se só o ponto aparece: vários pontos são milhar ("1.234.567"); um ponto sozinho seguido
-      de exatamente 3 dígitos também é milhar, pois é o formato brasileiro do SAP ("1.000"
+    - Nos casos acima o separador de milhar deve agrupar de 3 em 3 dígitos (1 a 3 dígitos no
+      primeiro grupo) e só aparecer antes do decimal; "1.2,3", "1.23,4" e "1,23.4" são inválidos.
+    - Se só o ponto aparece: vários pontos são milhar ("1.234.567"); um ponto sozinho, com 1 a 3
+      dígitos antes e exatamente 3 dígitos depois, também é milhar, pois é o formato brasileiro do SAP ("1.000"
       vale 1000; exceção: parte inteira "0", como em "0.500", é decimal). Nos demais casos
       o ponto é decimal ("1.5", "12.50").
     - Sinal "-" à esquerda ou à direita ("10-").
@@ -67,18 +72,24 @@ def _decimal_de_texto(texto: str) -> Decimal:
     elif s.startswith("+"):
         s = s[1:]
     if "," in s and "." in s:
-        if s.rfind(",") > s.rfind("."):
-            s = s.replace(".", "").replace(",", ".")
-        else:
-            s = s.replace(",", "")
+        decimal = "," if s.rfind(",") > s.rfind(".") else "."
+        grupo = "." if decimal == "," else ","
+        inteiro, sep, frac = s.partition(decimal)
+        if grupo in frac or decimal in frac or not _RE_AGRUPADO[grupo].fullmatch(inteiro):
+            raise ValueError(f"número inválido: {texto!r}")
+        s = inteiro.replace(grupo, "") + "." + frac
     elif "," in s:
         if s.count(",") > 1:
             raise ValueError(f"número inválido: {texto!r}")
         s = s.replace(",", ".")
     elif "." in s:
         inteiro, _, frac = s.partition(".")
-        if s.count(".") > 1 or (len(frac) == 3 and inteiro != "0"):
+        if s.count(".") > 1:
+            if not _RE_AGRUPADO["."].fullmatch(s):
+                raise ValueError(f"número inválido: {texto!r}")
             s = s.replace(".", "")
+        elif len(frac) == 3 and inteiro != "0" and 1 <= len(inteiro) <= 3:
+            s = inteiro + frac
     if not _RE_NUMERO.fullmatch(s):
         raise ValueError(f"número inválido: {texto!r}")
     try:
@@ -105,16 +116,21 @@ def parse_data(v) -> date:
 
 
 def _texto(v) -> str:
-    """Texto de uma célula; números inteiros não ganham ".0" (4900001.0 -> "4900001")."""
+    """Texto de uma célula, sem alterar o conteúdo (números inteiros: str(int))."""
     if v is None:
         return ""
+    if isinstance(v, str):
+        return v.strip()
+    return str(v)
+
+
+def _texto_codigo(v) -> str:
+    """Documento/item: 4900001.0 (célula numérica) ou "4900001.0" (texto) -> "4900001"."""
     if isinstance(v, float) and v.is_integer():
         return str(int(v))
-    if isinstance(v, str):
-        s = v.strip()
-        m = _RE_INTEIRO_PONTO_ZERO.fullmatch(s)
-        return m.group(1) if m else s
-    return str(v)
+    s = _texto(v)
+    m = _RE_INTEIRO_PONTO_ZERO.fullmatch(s)
+    return m.group(1) if m else s
 
 
 def _vazia(v) -> bool:
@@ -133,9 +149,16 @@ def _linhas(arquivo, nome: str):
     ext = _extensao(nome)
     arquivo.seek(0)
     if ext == "xlsx":
-        wb = openpyxl.load_workbook(arquivo, read_only=True, data_only=True)
         try:
-            for row in wb.worksheets[0].iter_rows(values_only=True):
+            wb = openpyxl.load_workbook(arquivo, read_only=True, data_only=True)
+        except (zipfile.BadZipFile, InvalidFileException, KeyError):
+            raise ValueError("Arquivo inválido ou corrompido") from None
+        try:
+            ws = wb.worksheets[0]
+            # Exportações do SAP podem trazer <dimension> errada; sem isto o modo
+            # read_only devolveria linhas truncadas.
+            ws.reset_dimensions()
+            for row in ws.iter_rows(values_only=True):
                 yield list(row)
         finally:
             wb.close()
@@ -144,7 +167,10 @@ def _linhas(arquivo, nome: str):
     try:
         texto = bruto.decode("utf-8-sig")
     except UnicodeDecodeError:
-        texto = bruto.decode("cp1252")
+        try:
+            texto = bruto.decode("cp1252")
+        except UnicodeDecodeError:
+            raise ValueError("Arquivo inválido ou corrompido") from None
     try:
         delimitador = csv.Sniffer().sniff(texto[:_AMOSTRA_CSV], delimiters=";,").delimiter
     except csv.Error:
@@ -185,7 +211,12 @@ def _montar(n: int, row: list, colunas: dict[str, tuple[int, str]]) -> ScrapEntr
 
     dados: dict = {"numero_linha": n}
     for campo in _CAMPOS_TEXTO:
-        dados[campo] = _texto(celula(campo)) if campo in colunas else ""
+        if campo not in colunas:
+            dados[campo] = ""
+        elif campo in ("documento_sap", "item"):
+            dados[campo] = _texto_codigo(celula(campo))
+        else:
+            dados[campo] = _texto(celula(campo))
     dados["data"] = converter("data", parse_data)
     dados["quantidade"] = converter("quantidade", parse_decimal)
     if "valor" in colunas and not _vazia(celula("valor")):
