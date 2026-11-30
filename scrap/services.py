@@ -31,6 +31,8 @@ class ScrapEntrada:
     tipo_movimento: str = ""
     ordem: str = ""
     numero_linha: int | None = None
+    # Estorno explícito (ex.: lançamento manual do admin); não depende dos tipos configurados.
+    estorno: bool = False
 
 
 class StatusEntrada(models.TextChoices):
@@ -187,7 +189,8 @@ def _validar_uma(e, tipos_estorno, linhas, existentes, vistas, hoje) -> Resultad
     if chave in existentes or chave in vistas:
         return ResultadoEntrada(e, StatusEntrada.DUPLICADA, linha=linha)
     estorno = (
-        e.tipo_movimento.strip() in tipos_estorno
+        e.estorno
+        or e.tipo_movimento.strip() in tipos_estorno
         or quantidade < 0
         or (valor_informado or 0) < 0
     )

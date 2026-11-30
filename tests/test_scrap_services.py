@@ -132,6 +132,22 @@ def test_estorno_por_tipo_configurado(db, linha, admin_user):
     assert saldo(linha) == Decimal("5.00")
 
 
+def test_estorno_explicito_independe_da_configuracao(db, linha, admin_user):
+    cfg = ConfiguracaoImportacao.obter()
+    cfg.tipos_movimento_estorno = ""
+    cfg.save()
+    e = entrada(valor=Decimal("40"))
+    e.estorno = True
+    r = registrar_scraps([e], OrigemScrap.MANUAL, admin_user)
+    assert r.importadas == 1 and saldo(linha) == Decimal("40.00")
+    assert RegistroScrap.objects.get().estorno is True
+    assert Lancamento.objects.get().tipo == TipoLancamento.ESTORNO_SCRAP
+
+
+def test_entrada_sem_flag_nao_e_estorno(db, linha, admin_user):
+    assert ScrapEntrada("1", "1", date(2026, 11, 10), "L01", "M", Decimal("1")).estorno is False
+
+
 def test_estorno_por_valor_negativo(db, linha, admin_user):
     r = registrar_scraps([entrada(valor=Decimal("-30"))], OrigemScrap.PLANILHA, admin_user)
     assert r.importadas == 1 and saldo(linha) == Decimal("30.00")

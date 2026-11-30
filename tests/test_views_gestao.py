@@ -1,10 +1,12 @@
 from decimal import Decimal
 
+import pytest
+
 from django.utils import timezone
 
 from carteiras.models import TipoLancamento
 from carteiras.services import lancar, saldo
-from scrap.models import RegistroScrap
+from scrap.models import ConfiguracaoImportacao, RegistroScrap
 
 
 def _dados(linha, **extra):
@@ -112,11 +114,56 @@ def test_lancamento_manual_erro_mostra_motivo(client, supervisor, linha):
     assert "sem preço cadastrado" in r.content.decode()
 
 
-def test_estorno_credita(client, supervisor, linha):
+def test_estorno_credita(client, admin_user, linha):
+    lancar(linha, Decimal("500"), TipoLancamento.ORCAMENTO, "orc")
+    client.force_login(admin_user)
+    client.post("/scrap/lancar/", _dados(linha, estorno="on"))
+    assert saldo(linha) == Decimal("600.00")
+
+
+def test_estorno_do_admin_nao_depende_da_configuracao(client, admin_user, linha):
+    cfg = ConfiguracaoImportacao.obter()
+    cfg.tipos_movimento_estorno = ""
+    cfg.save()
+    lancar(linha, Decimal("500"), TipoLancamento.ORCAMENTO, "orc")
+    client.force_login(admin_user)
+    client.post("/scrap/lancar/", _dados(linha, estorno="on"))
+    assert saldo(linha) == Decimal("600.00")
+    reg = RegistroScrap.objects.get()
+    assert reg.estorno is True and reg.tipo_movimento == ""
+
+
+def test_supervisor_nao_ve_campo_estorno(client, supervisor, linha):
+    client.force_login(supervisor)
+    r = client.get("/scrap/lancar/")
+    assert "estorno" not in r.context["form"].fields
+    assert 'name="estorno"' not in r.content.decode()
+
+
+def test_admin_ve_campo_estorno(client, admin_user, linha):
+    client.force_login(admin_user)
+    assert 'name="estorno"' in client.get("/scrap/lancar/").content.decode()
+
+
+def test_supervisor_nao_consegue_estornar(client, supervisor, linha):
     lancar(linha, Decimal("500"), TipoLancamento.ORCAMENTO, "orc")
     client.force_login(supervisor)
     client.post("/scrap/lancar/", _dados(linha, estorno="on"))
-    assert saldo(linha) == Decimal("600.00")
+    assert saldo(linha) == Decimal("400.00")
+    assert RegistroScrap.objects.get().estorno is False
+
+
+@pytest.mark.parametrize("campo,valor", [
+    ("quantidade", "-2"), ("quantidade", "0"), ("valor", "-100.00"), ("valor", "0"),
+])
+def test_quantidade_e_valor_negativos_ou_zero_sao_invalidos(client, supervisor, linha, campo, valor):
+    lancar(linha, Decimal("500"), TipoLancamento.ORCAMENTO, "orc")
+    client.force_login(supervisor)
+    r = client.post("/scrap/lancar/", _dados(linha, **{campo: valor}))
+    assert r.status_code == 200
+    assert r.context["form"].errors.get(campo)
+    assert not RegistroScrap.objects.exists()
+    assert saldo(linha) == Decimal("500.00")
 
 
 def test_supervisor_nao_lanca_em_linha_alheia(client, supervisor, linha_b):
