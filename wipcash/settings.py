@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
@@ -20,6 +21,47 @@ def checar_seguranca(debug, secret_key):
     """Em produção (DEBUG desligado) a SECRET_KEY de desenvolvimento é proibida."""
     if not debug and secret_key == _SECRET_KEY_DEV:
         raise ImproperlyConfigured("Defina SECRET_KEY em produção")
+
+
+def origens_csrf(lista: str, base_url: str) -> list[str]:
+    """Origens confiáveis para o CSRF: a lista explícita (vírgulas) ou a origem da base URL."""
+    explicitas = [o.strip().rstrip("/") for o in (lista or "").split(",") if o.strip()]
+    if explicitas:
+        return explicitas
+    partes = urlsplit((base_url or "").strip())
+    if partes.scheme and partes.netloc:
+        return [f"{partes.scheme}://{partes.netloc}"]
+    return []
+
+
+APPS_COM_LOG = ("carteiras", "emprestimos", "scrap", "notificacoes")
+
+
+def montar_logging(pasta: Path | None) -> dict:
+    """Console sempre; com `pasta`, também arquivo rotativo em <pasta>/wipcash.log (cria a pasta)."""
+    handlers = {"console": {"class": "logging.StreamHandler", "formatter": "padrao"}}
+    if pasta is not None:
+        pasta = Path(pasta)
+        pasta.mkdir(parents=True, exist_ok=True)
+        handlers["arquivo"] = {
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": str(pasta / "wipcash.log"),
+            "maxBytes": 5 * 1024 * 1024,
+            "backupCount": 5,
+            "encoding": "utf-8",
+            "delay": True,
+            "formatter": "padrao",
+        }
+    nomes = list(handlers)
+    loggers = {app: {"handlers": nomes, "level": "WARNING", "propagate": True} for app in APPS_COM_LOG}
+    loggers["django"] = {"handlers": nomes, "level": "ERROR", "propagate": True}
+    return {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "formatters": {"padrao": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
+        "handlers": handlers,
+        "loggers": loggers,
+    }
 
 
 # Padrão claramente só para desenvolvimento; em produção defina SECRET_KEY.
@@ -109,5 +151,19 @@ EMAIL_HOST_USER = os.environ.get("EMAIL_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_PASSWORD", "")
 EMAIL_USE_TLS = _bool("EMAIL_USE_TLS", False)
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "wipcash@localhost")
+# Sem timeout, um SMTP travado prenderia a requisição (o e-mail sai depois do commit).
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
 
 WIPCASH_BASE_URL = os.environ.get("WIPCASH_BASE_URL", "http://localhost:8000").rstrip("/")
+
+# Atrás de proxy reverso com HTTPS, o Django precisa confiar na origem pública para o CSRF.
+CSRF_TRUSTED_ORIGINS = origens_csrf(
+    os.environ.get("WIPCASH_CSRF_TRUSTED_ORIGINS", ""), WIPCASH_BASE_URL
+)
+if _bool("WIPCASH_BEHIND_HTTPS_PROXY", False):
+    # Só ligue se o app for acessível apenas pelo proxy (que define X-Forwarded-Proto).
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+LOGGING = montar_logging(Path(os.environ.get("WIPCASH_LOG_DIR", BASE_DIR / "logs")))

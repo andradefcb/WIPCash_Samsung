@@ -48,6 +48,10 @@ Cria (de forma idempotente) `admin`, `sup1`, `sup2`, `coord1`, `coord2` e `lider
 | `WIPCASH_TZ` | `America/Sao_Paulo` | Fuso horário (define a virada do mês). |
 | `WIPCASH_BASE_URL` | `http://localhost:8000` | Endereço público, usado nos links dos e-mails. |
 | `WIPCASH_DEMO_SENHA` | (gerada) | Senha dos usuários do comando `demo`. |
+| `WIPCASH_CSRF_TRUSTED_ORIGINS` | origem de `WIPCASH_BASE_URL` | Origens aceitas pelo CSRF, separadas por vírgula (ex.: `https://wipcash.empresa.local`). Sem ela, usa esquema + host de `WIPCASH_BASE_URL`. |
+| `WIPCASH_BEHIND_HTTPS_PROXY` | desligado | `1` quando o app roda atrás de proxy reverso com HTTPS: confia no cabeçalho `X-Forwarded-Proto` e marca os cookies de sessão e CSRF como `Secure`. |
+| `EMAIL_TIMEOUT` | `10` | Tempo máximo (segundos) de espera pelo servidor SMTP. |
+| `WIPCASH_LOG_DIR` | pasta `logs/` do projeto | Onde fica o `wipcash.log` (arquivo rotativo, 5 × 5 MB; avisos e erros dos apps e erros do Django). A pasta é criada se não existir. |
 
 ## Agendar a virada do mês
 
@@ -60,12 +64,14 @@ schtasks /Create /TN "WIPCash abrir_mes" /SC DAILY /ST 00:10 /RU SYSTEM `
   /TR "cmd /c cd /d C:\WIPCash && .venv\Scripts\python.exe manage.py abrir_mes >> abrir_mes.log 2>&1"
 ```
 
-Defina as variáveis de ambiente (`DATABASE_URL` etc.) no nível da máquina para que a tarefa as enxergue. Para abrir um mês específico: `python manage.py abrir_mes --competencia 2026-12`.
+Defina as variáveis de ambiente (`DATABASE_URL` etc.) no nível da máquina para que a tarefa as enxergue.
+
+O Agendador roda no **horário do sistema operacional**, mas o `abrir_mes` decide o mês pelo fuso de `WIPCASH_TZ`. Se o fuso do servidor for outro, ajuste o horário da tarefa para que ela rode depois da meia-noite em `WIPCASH_TZ` (rodando todo dia, no pior caso o mês abre na execução do dia seguinte). Para abrir um mês específico: `python manage.py abrir_mes --competencia 2026-12`.
 
 ## Deploy (checklist para a TI)
 
 - [ ] **PostgreSQL**: criar o banco e definir `DATABASE_URL`; instalar o driver (`pip install "psycopg[binary]"`). SQLite serve só para desenvolvimento.
-- [ ] `DEBUG=False`.
+- [ ] `DEBUG=False` **definido explicitamente** (o padrão, sem a variável, é `True`).
 - [ ] `SECRET_KEY` longa e aleatória, guardada fora do repositório.
 - [ ] `ALLOWED_HOSTS` com o nome do servidor (ex.: `wipcash.empresa.local`).
 - [ ] `WIPCASH_BASE_URL` com o endereço que os usuários acessam.
@@ -75,9 +81,12 @@ Defina as variáveis de ambiente (`DATABASE_URL` etc.) no nível da máquina par
 - [ ] Servidor WSGI no Windows, por exemplo waitress (não está no `requirements.txt`; instale na hora do deploy):
   ```powershell
   pip install waitress
-  waitress-serve --listen=127.0.0.1:8000 wipcash.wsgi:application
+  waitress-serve --listen=127.0.0.1:8000 --trusted-proxy=127.0.0.1 `
+    --trusted-proxy-headers=x-forwarded-proto wipcash.wsgi:application
   ```
-  de preferência atrás de um proxy reverso com HTTPS, rodando como serviço do Windows.
+  de preferência atrás de um proxy reverso com HTTPS, rodando como serviço do Windows. Com `--trusted-proxy` o waitress só aceita `X-Forwarded-*` vindos do proxy (ajuste o IP se o proxy estiver em outra máquina).
+- [ ] Atrás do proxy HTTPS: `WIPCASH_BEHIND_HTTPS_PROXY=1`, o proxy enviando `X-Forwarded-Proto: https`, e o app **acessível só pelo proxy** (escutando em `127.0.0.1` ou com firewall); sem isso, um cliente poderia forjar o cabeçalho. Confira `WIPCASH_CSRF_TRUSTED_ORIGINS` (ou `WIPCASH_BASE_URL` com `https://`): sem a origem certa, todo formulário falha com erro 403 de CSRF.
+- [ ] `EMAIL_TIMEOUT` (padrão 10 s) e a pasta de log (`WIPCASH_LOG_DIR`, padrão `logs/`) com permissão de escrita para o serviço.
 - [ ] Pasta `media/` (planilhas importadas, `MEDIA_ROOT`) com permissão de escrita para o serviço e **sem acesso público**: não servir `/media/` pelo proxy.
 - [ ] Agendar `abrir_mes` (seção acima).
 - [ ] Backup diário do banco e da pasta `media/`, com teste de restauração.
