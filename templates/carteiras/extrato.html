@@ -7,6 +7,9 @@
     <h1 class="h3 mb-0">{{ linha.nome }}</h1>
     <span class="text-muted small">{{ linha.codigo_sap }} · Líder: {{ lider_atual|default:"sem líder" }}</span>
   </div>
+  {% if pode_pedir %}
+  <a href="{% url 'emprestimos:novo' linha.pk %}" class="btn btn-primary">Pedir empréstimo</a>
+  {% endif %}
   <form method="get" class="d-flex align-items-center gap-2">
     <label for="competencia" class="form-label mb-0">Competência</label>
     <select name="competencia" id="competencia" class="form-select form-select-sm" onchange="this.form.submit()">

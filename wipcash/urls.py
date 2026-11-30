@@ -24,5 +24,6 @@ urlpatterns = [
     path('conta/', include('django.contrib.auth.urls')),
     path('', home, name='home'),
     path('scrap/', include('scrap.urls')),
+    path('emprestimos/', include('emprestimos.urls')),
     path('', include('carteiras.urls')),
 ]

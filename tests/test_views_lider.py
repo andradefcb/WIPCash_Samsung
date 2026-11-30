@@ -103,6 +103,15 @@ def test_linha_sem_lider_renderiza(client, admin_user, linha):
     assert "Pedir empréstimo" not in r.content.decode()
 
 
+def test_botao_pedir_emprestimo_so_para_o_lider_atual(client, lider, lider_b, supervisor, admin_user, linha):
+    url = f"/linhas/{linha.pk}/"
+    client.force_login(lider)
+    assert f"/emprestimos/novo/{linha.pk}/" in client.get(url).content.decode()
+    for u in (supervisor, admin_user):
+        client.force_login(u)
+        assert "Pedir empréstimo" not in client.get(url).content.decode()
+
+
 def test_painel_lista_linhas_e_bloqueia_lider(client, lider, supervisor, linha):
     client.force_login(lider)
     assert client.get("/gestao/").status_code == 403

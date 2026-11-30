@@ -1,4 +1,5 @@
 <!doctype html>
+{% load emprestimos_tags %}
 <html lang="pt-br">
 <head>
   <meta charset="utf-8">
@@ -24,6 +25,7 @@
         <li class="nav-item"><a class="nav-link" href="{% url 'carteiras:associacao' %}">Associação</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'scrap:lancar' %}">Lançar scrap</a></li>
         {% endif %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'emprestimos:lista' %}">Empréstimos{% pendencias_emprestimo user as n_pend %}{% if n_pend %} <span class="badge text-bg-warning">{{ n_pend }}</span>{% endif %}</a></li>
         {% if user.is_staff %}
         <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Administração</a></li>
         {% endif %}

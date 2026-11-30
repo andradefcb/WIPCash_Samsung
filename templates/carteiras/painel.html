@@ -31,6 +31,7 @@
   <ul class="list-group list-group-flush">
     {% for p in pedidos %}
     <li class="list-group-item">
+      <a href="{% url 'emprestimos:detalhe' p.pk %}">#{{ p.pk }}</a>
       {{ p.solicitante.nome }} pede {{ p.valor|usd }} de {{ p.credora.nome }}
       <span class="badge text-bg-secondary">{{ p.get_status_display }}</span>
     </li>
