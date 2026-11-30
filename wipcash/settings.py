@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -12,9 +13,19 @@ def _bool(nome, padrao):
     return os.environ.get(nome, str(padrao)).strip().lower() in ("1", "true", "yes", "sim")
 
 
+_SECRET_KEY_DEV = "dev-only-insecure-key-nao-usar-em-producao"
+
+
+def checar_seguranca(debug, secret_key):
+    """Em produção (DEBUG desligado) a SECRET_KEY de desenvolvimento é proibida."""
+    if not debug and secret_key == _SECRET_KEY_DEV:
+        raise ImproperlyConfigured("Defina SECRET_KEY em produção")
+
+
 # Padrão claramente só para desenvolvimento; em produção defina SECRET_KEY.
-SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-insecure-key-nao-usar-em-producao")
+SECRET_KEY = os.environ.get("SECRET_KEY", _SECRET_KEY_DEV)
 DEBUG = _bool("DEBUG", True)
+checar_seguranca(DEBUG, SECRET_KEY)
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 
 INSTALLED_APPS = [
@@ -81,6 +92,7 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
