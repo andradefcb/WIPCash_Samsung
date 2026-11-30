@@ -162,3 +162,14 @@ def test_abrir_mes_futuro_nao_cancela_pedidos_do_mes_atual(db, linha, linha_b, l
     aguardando_aprovacao.refresh_from_db()
     assert aguardando_credor.status == StatusPedido.AGUARDANDO_CREDOR
     assert aguardando_aprovacao.status == StatusPedido.AGUARDANDO_APROVACAO
+
+
+def test_aviso_sem_orcamento_so_uma_vez_por_competencia(db, linha, admin_user, mailoutbox):
+    abrir_mes(NOV)
+    r = abrir_mes(NOV)
+    assert r.sem_orcamento == [linha]  # continua listada no resultado do comando
+    assert len(mailoutbox) == 1
+    assert "2026-11" in mailoutbox[0].subject
+    abrir_mes(DEZ)  # outra competência avisa de novo
+    assert len(mailoutbox) == 2
+    assert EmailEnviado.objects.filter(motivo="sem_orcamento").count() == 2

@@ -7,6 +7,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from core.models import Papel, Usuario
+from notificacoes.models import EmailEnviado
 from notificacoes.services import enviar_email
 
 from .models import Lancamento, Linha, OrcamentoMensal, TipoLancamento
@@ -68,12 +69,17 @@ def abrir_mes(competencia: date | None = None) -> ResultadoAbertura:
             )
             resultado.creditadas.append(linha)
 
-    if resultado.sem_orcamento:
+    # O comando roda todo dia: o aviso sai no máximo uma vez por competência.
+    assunto = f"[WIP Cash] Linhas sem orçamento — {competencia:%Y-%m}"
+    ja_avisado = EmailEnviado.objects.filter(
+        motivo="sem_orcamento", assunto__contains=f"{competencia:%Y-%m}"
+    ).exists()
+    if resultado.sem_orcamento and not ja_avisado:
         nomes = chr(10).join(f"- {l.nome} ({l.codigo_sap})" for l in resultado.sem_orcamento)
         # Falha de e-mail não pode quebrar a abertura já confirmada.
         try:
             enviar_email(
-                f"[WIP Cash] Linhas sem orçamento — {competencia:%m/%Y}",
+                assunto,
                 _emails_admin(),
                 f"As linhas abaixo não têm orçamento cadastrado para {competencia:%m/%Y} "
                 f"e não foram creditadas:{chr(10)}{chr(10)}{nomes}{chr(10)}",
