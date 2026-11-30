@@ -146,3 +146,33 @@ def test_painel_linka_pedido(client, pedido, lider_b, supervisor):
 
 def test_anonimo_vai_para_login(client):
     assert client.get("/emprestimos/").status_code == 302
+
+
+def _forms(html):
+    import re
+    return re.findall(r"(<form method=\"post\"[^>]*>.*?</form>)", html, flags=re.S)
+
+
+@pytest.mark.parametrize("etapa", ["credor", "chefia"])
+def test_comentario_e_textarea_e_enter_nao_aprova(client, pedido, lider_b, supervisor, etapa):
+    if etapa == "chefia":
+        client.force_login(lider_b)
+        client.post(f"/emprestimos/{pedido.pk}/aceitar/")
+        client.force_login(supervisor)
+    else:
+        client.force_login(lider_b)
+    html = client.get(f"/emprestimos/{pedido.pk}/").content.decode()
+    assert 'type="text" name="comentario"' not in html
+    acoes = [f for f in _forms(html) if "comentario" in f]
+    assert acoes, "o formulário de decisão precisa ter o campo de comentário"
+    for f in acoes:
+        assert '<textarea name="comentario"' in f
+        assert "csrfmiddlewaretoken" in f
+
+
+def test_cancelar_fica_em_formulario_proprio(client, pedido, lider):
+    client.force_login(lider)
+    html = client.get(f"/emprestimos/{pedido.pk}/").content.decode()
+    form_cancelar = [f for f in _forms(html) if "/cancelar/" in f]
+    assert len(form_cancelar) == 1
+    assert "/aceitar/" not in form_cancelar[0] and "/aprovar/" not in form_cancelar[0]

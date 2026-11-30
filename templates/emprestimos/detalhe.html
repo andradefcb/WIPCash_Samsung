@@ -40,21 +40,32 @@
 
 {% if pode_responder or pode_decidir or pode_cancelar %}
 <div class="card shadow-sm"><div class="card-body">
-  <form method="post" class="d-flex flex-wrap gap-2 align-items-start">
+  {% comment %}
+    O comentário é um textarea (Enter quebra linha, não envia) e cada grupo de ações
+    tem o seu próprio formulário: nenhum Enter aprova ou aceita sem querer.
+  {% endcomment %}
+  {% if pode_responder %}
+  <form method="post" class="mb-2">
     {% csrf_token %}
-    <input type="text" name="comentario" class="form-control w-auto flex-grow-1" placeholder="Comentário (opcional)" maxlength="500">
-    {% if pode_responder %}
+    <textarea name="comentario" class="form-control mb-2" rows="2" placeholder="Comentário (opcional)" maxlength="500"></textarea>
     <button type="submit" class="btn btn-success" formaction="{% url 'emprestimos:acao' pedido.pk 'aceitar' %}">Aceitar</button>
     <button type="submit" class="btn btn-outline-danger" formaction="{% url 'emprestimos:acao' pedido.pk 'recusar' %}">Recusar</button>
-    {% endif %}
-    {% if pode_decidir %}
+  </form>
+  {% endif %}
+  {% if pode_decidir %}
+  <form method="post" class="mb-2">
+    {% csrf_token %}
+    <textarea name="comentario" class="form-control mb-2" rows="2" placeholder="Comentário (opcional)" maxlength="500"></textarea>
     <button type="submit" class="btn btn-success" formaction="{% url 'emprestimos:acao' pedido.pk 'aprovar' %}">Aprovar</button>
     <button type="submit" class="btn btn-outline-danger" formaction="{% url 'emprestimos:acao' pedido.pk 'rejeitar' %}">Rejeitar</button>
-    {% endif %}
-    {% if pode_cancelar %}
-    <button type="submit" class="btn btn-outline-secondary" formaction="{% url 'emprestimos:acao' pedido.pk 'cancelar' %}">Cancelar pedido</button>
-    {% endif %}
   </form>
+  {% endif %}
+  {% if pode_cancelar %}
+  <form method="post" action="{% url 'emprestimos:acao' pedido.pk 'cancelar' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline-secondary">Cancelar pedido</button>
+  </form>
+  {% endif %}
 </div></div>
 {% endif %}
 <a href="{% url 'emprestimos:lista' %}" class="btn btn-link mt-2">Voltar à lista</a>
