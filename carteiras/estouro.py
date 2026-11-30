@@ -1,5 +1,6 @@
 """Alerta de estouro: e-mail quando o saldo de uma linha cruza de >= 0 para < 0."""
 import contextvars
+import logging
 from contextlib import contextmanager
 
 from django.conf import settings
@@ -9,6 +10,8 @@ from core.templatetags.dinheiro import usd
 from notificacoes.services import enviar_email
 
 # None fora de um lote; dentro, {(linha_id, competencia): {"linha", "antes", "lancamentos"}}.
+logger = logging.getLogger(__name__)
+
 _lote = contextvars.ContextVar("estouro_lote", default=None)
 
 
@@ -43,6 +46,8 @@ def lote():
     finally:
         _lote.reset(token)
     # Só chega aqui sem exceção (o finally re-propaga a exceção antes).
+    # Import local: services importa este módulo (import circular). O saldo final
+    # é recalculado sem lock; aceitável (informativo, só decide o e-mail).
     from .services import saldo
 
     for (_, competencia), item in estado.items():
@@ -52,7 +57,7 @@ def lote():
 
 
 def _agendar_envio(linha, competencia, saldo_atual, lancamentos) -> None:
-    from .models import OrcamentoMensal
+    from .models import OrcamentoMensal  # local: evita import circular
 
     orc = OrcamentoMensal.objects.filter(linha=linha, competencia=competencia).first()
     orcamento = orc.valor if orc else 0
@@ -71,6 +76,12 @@ def _agendar_envio(linha, competencia, saldo_atual, lancamentos) -> None:
     assunto = f"[WIP Cash] Saldo estourado — {linha.nome}"
     destinatarios = [linha.supervisor.email, linha.coordenador.email]
     cc = [lider.email] if lider else []
-    transaction.on_commit(
-        lambda: enviar_email(assunto, destinatarios, corpo, motivo="estouro", cc=cc)
-    )
+
+    def enviar():
+        # Falha de e-mail não pode quebrar a operação já confirmada (evita cobrança em dobro).
+        try:
+            enviar_email(assunto, destinatarios, corpo, motivo="estouro", cc=cc)
+        except Exception:
+            logger.exception("Falha ao enviar e-mail de estouro da linha %s", linha.pk)
+
+    transaction.on_commit(enviar)
