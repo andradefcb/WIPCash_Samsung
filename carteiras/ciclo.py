@@ -34,13 +34,10 @@ def abrir_mes(competencia: date | None = None) -> ResultadoAbertura:
     competencia = competencia_de(competencia) if competencia else competencia_atual()
     resultado = ResultadoAbertura()
 
-    # TODO(Task 8): remover o try/except quando `emprestimos` existir.
-    try:
-        from emprestimos.services import cancelar_pendentes_antes_de
-    except ImportError:
-        cancelar_pendentes_antes_de = None
-    if cancelar_pendentes_antes_de is not None:
-        resultado.emprestimos_cancelados = cancelar_pendentes_antes_de(competencia)
+    # Import local: carteiras não depende de emprestimos ao carregar (emprestimos depende de carteiras).
+    from emprestimos.services import cancelar_pendentes_antes_de
+
+    resultado.emprestimos_cancelados = cancelar_pendentes_antes_de(competencia)
 
     referencia = f"orcamento:{competencia:%Y-%m}"
     for linha in Linha.objects.filter(ativa=True).order_by("id"):

@@ -87,7 +87,8 @@ def test_checagem_de_idempotencia_ocorre_sob_lock(db, linha, monkeypatch):
     original = ciclo.Linha.objects.__class__.select_for_update
 
     def espiao(self, *a, **k):
-        eventos.append("lock")
+        if self.model is ciclo.Linha:  # o QuerySet é compartilhado; ignora o lock dos empréstimos
+            eventos.append("lock")
         return original(self, *a, **k)
 
     monkeypatch.setattr(ciclo.Linha.objects.__class__, "select_for_update", espiao)
@@ -115,3 +116,23 @@ def test_falha_de_email_nao_quebra_abertura(db, linha, linha_b, admin_user, monk
     assert r.sem_orcamento == [linha_b]
     assert saldo(linha, NOV) == Decimal("1000.00")
     assert "Falha ao enviar aviso" in caplog.text
+
+
+def test_abertura_cancela_emprestimos_pendentes_de_meses_anteriores(db, linha, linha_b, lider, lider_b):
+    from emprestimos.models import PedidoEmprestimo, StatusPedido
+    from emprestimos.services import pedir, responder_credor
+
+    lancar(linha_b, Decimal("500"), TipoLancamento.ORCAMENTO, "o")
+    antigo = pedir(linha, linha_b, Decimal("10"), "a", por=lider)
+    antigo_aceito = pedir(linha, linha_b, Decimal("20"), "b", por=lider)
+    responder_credor(antigo_aceito, lider_b, aceita=True)
+    de_dezembro = pedir(linha, linha_b, Decimal("30"), "c", por=lider)
+    PedidoEmprestimo.objects.exclude(pk=de_dezembro.pk).update(competencia=NOV)
+    PedidoEmprestimo.objects.filter(pk=de_dezembro.pk).update(competencia=DEZ)
+
+    r = abrir_mes(DEZ)
+
+    assert r.emprestimos_cancelados == 2
+    status = dict(PedidoEmprestimo.objects.values_list("pk", "status"))
+    assert status[antigo.pk] == status[antigo_aceito.pk] == StatusPedido.CANCELADO
+    assert status[de_dezembro.pk] == StatusPedido.AGUARDANDO_CREDOR

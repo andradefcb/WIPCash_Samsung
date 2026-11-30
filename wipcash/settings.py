@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "notificacoes",
     "carteiras",
     "scrap",
+    "emprestimos",
 ]
 
 MIDDLEWARE = [
