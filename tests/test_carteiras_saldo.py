@@ -48,3 +48,36 @@ def test_consumido_e_scrap_liquido_de_estornos(db, linha):
     lancar(linha, Decimal("-99"), TipoLancamento.SCRAP, "outro mês", competencia=date(2026, 12, 1))
     assert consumido(linha, c) == Decimal("220.50")
     assert consumido(linha, date(2026, 10, 1)) == Decimal("0.00")
+
+
+def test_orcamento_competencia_normalizada_para_dia_1(db, linha):
+    from carteiras.models import OrcamentoMensal
+
+    orc = OrcamentoMensal.objects.create(linha=linha, competencia=date(2026, 11, 15), valor=Decimal("1"))
+    assert orc.competencia == date(2026, 11, 1)
+    orc.refresh_from_db()
+    assert orc.competencia == date(2026, 11, 1)
+    orc.competencia = "2026-12-31"
+    orc.save()
+    orc.refresh_from_db()
+    assert orc.competencia == date(2026, 12, 1)
+
+
+def test_orcamento_clean_normaliza_competencia(db, linha):
+    from carteiras.models import OrcamentoMensal
+
+    orc = OrcamentoMensal(linha=linha, competencia=date(2026, 11, 30), valor=Decimal("1"))
+    orc.full_clean()
+    assert orc.competencia == date(2026, 11, 1)
+
+
+def test_lancamento_competencia_normalizada_para_dia_1(db, linha):
+    from carteiras.models import Lancamento
+
+    lanc = Lancamento.objects.create(
+        linha=linha, competencia=date(2026, 11, 20), valor=Decimal("1"),
+        tipo=TipoLancamento.AJUSTE, descricao="x",
+    )
+    lanc.refresh_from_db()
+    assert lanc.competencia == date(2026, 11, 1)
+    assert saldo(linha, date(2026, 11, 1)) == Decimal("1.00")
