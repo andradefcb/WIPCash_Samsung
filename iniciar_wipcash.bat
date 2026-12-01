@@ -39,6 +39,11 @@ if errorlevel 1 (
 rem Ao iniciar, todo mundo precisa entrar de novo com usuario e senha.
 "%PY%" manage.py encerrar_sessoes -v 0 >nul
 
+rem Virada do mes: credita o orcamento do mes atual (pode rodar varias vezes; nunca credita em dobro).
+echo [WIP Cash] Conferindo o orcamento do mes...
+"%PY%" manage.py abrir_mes
+if errorlevel 1 echo [AVISO] Nao foi possivel abrir o mes agora. O sistema vai subir mesmo assim.
+
 rem 3. Sem nenhum usuario? Cria o administrador agora.
 "%PY%" manage.py shell -c "import sys; from core.models import Usuario; sys.exit(0 if Usuario.objects.exists() else 3)" >nul 2>nul
 if errorlevel 3 (

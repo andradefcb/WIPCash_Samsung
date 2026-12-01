@@ -14,8 +14,9 @@ Dê **duplo clique em `iniciar_wipcash.bat`** na pasta do projeto. Ele:
 
 1. na primeira vez, cria o ambiente Python (`.venv`) e instala as dependências (precisa do Python 3.12+ instalado com "Add python.exe to PATH" e de internet);
 2. atualiza o banco de dados e desconecta todos os usuários (todo mundo entra de novo com usuário e senha);
-3. se ainda não houver nenhum usuário, pede para criar o administrador;
-4. abre o navegador em http://localhost:8000 e deixa o sistema rodando.
+3. roda a virada do mês (`abrir_mes`): credita o orçamento do mês atual de cada linha. Pode rodar quantas vezes for preciso — nunca credita em dobro. Linhas sem orçamento cadastrado no mês são avisadas ao administrador por e-mail (uma vez por mês);
+4. se ainda não houver nenhum usuário, pede para criar o administrador;
+5. abre o navegador em http://localhost:8000 e deixa o sistema rodando.
 
 Para parar, feche a janela preta (ou aperte Ctrl+C nela). Esse inicializador é para uso local e testes; em produção, siga o checklist de deploy abaixo.
 
