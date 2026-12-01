@@ -208,3 +208,13 @@ def test_admin_nao_muda_competencia_de_orcamento_existente(client, admin_user, l
     assert r.status_code == 200
     orc.refresh_from_db()
     assert orc.competencia == atual
+
+
+def test_orcamento_nao_pode_ser_apagado_pelo_admin():
+    from django.contrib import admin as django_admin
+
+    from carteiras.admin import OrcamentoMensalInline
+    from carteiras.models import Linha
+
+    inline = OrcamentoMensalInline(Linha, django_admin.site)
+    assert inline.can_delete is False

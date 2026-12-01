@@ -9,6 +9,9 @@ class OrcamentoMensalInline(admin.TabularInline):
     model = OrcamentoMensal
     form = OrcamentoMensalInlineForm
     extra = 0
+    # Apagar um orçamento de mês já creditado deixaria o saldo sem explicação.
+    # Para zerar, altere o valor para 0: a diferença vira AJUSTE no extrato.
+    can_delete = False
 
 
 @admin.register(Linha)
@@ -24,8 +27,6 @@ class LinhaAdmin(admin.ModelAdmin):
         # vira AJUSTE (ou ORCAMENTO, se o mês corrente ainda não foi creditado).
         for orc in formset.save(commit=False):
             atualizar_orcamento(orc.linha, orc.competencia, orc.valor, por=request.user)
-        for orc in formset.deleted_objects:
-            orc.delete()
 
 
 @admin.register(ResponsavelLinha)
