@@ -36,6 +36,9 @@ if errorlevel 1 (
     exit /b 1
 )
 
+rem Ao iniciar, todo mundo precisa entrar de novo com usuario e senha.
+"%PY%" manage.py encerrar_sessoes -v 0 >nul
+
 rem 3. Sem nenhum usuario? Cria o administrador agora.
 "%PY%" manage.py shell -c "import sys; from core.models import Usuario; sys.exit(0 if Usuario.objects.exists() else 3)" >nul 2>nul
 if errorlevel 3 (

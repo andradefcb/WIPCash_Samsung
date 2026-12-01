@@ -142,6 +142,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "/"
+
+# Sessão: o login cai ao fechar o navegador e após N minutos sem uso (cada acesso renova o prazo).
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_AGE = int(os.environ.get("WIPCASH_SESSAO_MINUTOS", "30")) * 60
+SESSION_SAVE_EVERY_REQUEST = True
 LOGOUT_REDIRECT_URL = "login"
 
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")

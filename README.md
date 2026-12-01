@@ -13,7 +13,7 @@ Feito em Python + Django (interface em português do Brasil).
 Dê **duplo clique em `iniciar_wipcash.bat`** na pasta do projeto. Ele:
 
 1. na primeira vez, cria o ambiente Python (`.venv`) e instala as dependências (precisa do Python 3.12+ instalado com "Add python.exe to PATH" e de internet);
-2. atualiza o banco de dados;
+2. atualiza o banco de dados e desconecta todos os usuários (todo mundo entra de novo com usuário e senha);
 3. se ainda não houver nenhum usuário, pede para criar o administrador;
 4. abre o navegador em http://localhost:8000 e deixa o sistema rodando.
 
@@ -61,6 +61,7 @@ Cria (de forma idempotente) `admin`, `sup1`, `sup2`, `coord1`, `coord2` e `lider
 | `WIPCASH_TZ` | `America/Sao_Paulo` | Fuso horário (define a virada do mês). |
 | `WIPCASH_BASE_URL` | `http://localhost:8000` | Endereço público, usado nos links dos e-mails. |
 | `WIPCASH_DEMO_SENHA` | (gerada) | Senha dos usuários do comando `demo`. |
+| `WIPCASH_SESSAO_MINUTOS` | `30` | Minutos sem uso até o login cair. O login também cai ao fechar o navegador. |
 | `WIPCASH_CSRF_TRUSTED_ORIGINS` | origem de `WIPCASH_BASE_URL` | Origens aceitas pelo CSRF, separadas por vírgula (ex.: `https://wipcash.empresa.local`). Sem ela, usa esquema + host de `WIPCASH_BASE_URL`. |
 | `WIPCASH_BEHIND_HTTPS_PROXY` | desligado | `1` quando o app roda atrás de proxy reverso com HTTPS: confia no cabeçalho `X-Forwarded-Proto` e marca os cookies de sessão e CSRF como `Secure`. |
 | `EMAIL_TIMEOUT` | `10` | Tempo máximo (segundos) de espera pelo servidor SMTP. |
