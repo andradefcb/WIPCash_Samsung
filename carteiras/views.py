@@ -9,11 +9,11 @@ from django.views.decorators.http import require_POST
 
 from core.models import Papel
 from core.permissions import papel_requerido
-
-from emprestimos.services import pedidos_para_acao
+from core.templatetags.dinheiro import usd
 
 from .forms import AjusteForm, AssociarLiderForm
 from .models import Lancamento, OrcamentoMensal, TipoLancamento
+from .painel import resumo_painel
 from .services import (
     associar_lider, competencia_atual, consumido, lancar, linhas_lideradas, linhas_visiveis,
     remover_lider, saldo,
@@ -94,14 +94,17 @@ def extrato(request, pk):
 
 @papel_requerido(Papel.SUPERVISOR, Papel.COORDENADOR)
 def painel(request):
-    competencia = competencia_atual()
-    resumos = [_resumo(l, competencia) for l in linhas_visiveis(request.user)]
-    for r in resumos:
-        r["lider"] = r["linha"].lider_atual
-    resumos.sort(key=lambda r: (r["saldo"] >= 0, r["linha"].nome))
-    pedidos = pedidos_para_acao(request.user).select_related("solicitante", "credora")
+    r = resumo_painel(request.user)
+    nomes = [i.linha.codigo_sap for i in r.estouradas]
+    apoio_estouradas = ", ".join(nomes[:3]) + (f" +{len(nomes) - 3}" if len(nomes) > 3 else "")
     return render(request, "carteiras/painel.html", {
-        "cartoes": resumos, "competencia": competencia, "pedidos": pedidos,
+        "r": r,
+        "apoio_saldo": f"de {usd(r.orcamento_total)} orçados",
+        "valor_estouradas": f"{len(r.estouradas)} de {len(r.linhas)}",
+        "apoio_estouradas": apoio_estouradas or "nenhuma",
+        "variante_estouradas": "perigo" if r.estouradas else "",
+        "apoio_pendentes": f"{usd(r.valor_pendente)} em análise" if r.pendentes else "nada aguardando você",
+        "variante_pendentes": "alerta" if r.pendentes else "",
     })
 
 

@@ -1,43 +1,77 @@
 {% extends "base.html" %}
 {% load dinheiro %}
 {% block title %}Painel - WIP Cash{% endblock %}
+{% block subtitulo %}painel da coordenação{% endblock %}
 {% block content %}
-<h1 class="h3 mb-1">Painel</h1>
-<p class="text-muted">Competência {{ competencia|date:"m/Y" }}</p>
+<h1 class="h4 mb-3">Visão geral · {{ r.competencia|date:"F"|capfirst }}/{{ r.competencia|date:"Y" }}</h1>
 
-<div class="card shadow-sm mb-4">
-  <div class="table-responsive">
-    <table class="table table-sm mb-0 align-middle">
-      <thead><tr><th>Linha</th><th>Líder</th><th class="text-end">Orçamento</th><th class="text-end">Consumido</th><th class="text-end">Saldo</th></tr></thead>
-      <tbody>
-        {% for c in cartoes %}
-        <tr{% if c.saldo < 0 %} class="table-danger"{% endif %}>
-          <td><a href="{% url 'carteiras:extrato' c.linha.pk %}">{{ c.linha.nome }}</a> <span class="text-muted small">{{ c.linha.codigo_sap }}</span></td>
-          <td>{{ c.lider|default:"sem líder" }}</td>
-          <td class="text-end">{% if c.orcamento is not None %}{{ c.orcamento|usd }}{% else %}—{% endif %}</td>
-          <td class="text-end">{{ c.consumido|usd }}</td>
-          <td class="text-end fw-bold {% if c.saldo < 0 %}text-danger{% endif %}">{{ c.saldo|usd }}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="5" class="text-center text-muted py-3">Nenhuma linha disponível.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    {% include "componentes/_indicador.html" with rotulo="Saldo total" valor=r.saldo_total|usd apoio=apoio_saldo variante="" %}
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="wc-indicador">
+      <div class="wc-rotulo">Consumo do mês</div>
+      <div class="wc-indicador__valor">{{ r.consumo_total|usd }}</div>
+      <div class="mt-2">{% include "componentes/_barra_consumo.html" with pct=r.pct_consumo_total faixa=r.faixa_total %}</div>
+      <div class="wc-indicador__apoio mt-1">{% if r.pct_consumo_total is None %}sem orçamento{% else %}{{ r.pct_consumo_total }}% do orçamento{% endif %}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    {% include "componentes/_indicador.html" with rotulo="Linhas estouradas" valor=valor_estouradas apoio=apoio_estouradas variante=variante_estouradas %}
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    {% include "componentes/_indicador.html" with rotulo="Aprovações pendentes" valor=r.pendentes|length apoio=apoio_pendentes variante=variante_pendentes %}
   </div>
 </div>
 
-<div class="card shadow-sm">
-  <div class="card-header">Aprovações pendentes</div>
-  <ul class="list-group list-group-flush">
-    {% for p in pedidos %}
-    <li class="list-group-item">
-      <a href="{% url 'emprestimos:detalhe' p.pk %}">#{{ p.pk }}</a>
-      {{ p.solicitante.nome }} pede {{ p.valor|usd }} de {{ p.credora.nome }}
-      <span class="badge text-bg-secondary">{{ p.get_status_display }}</span>
-    </li>
-    {% empty %}
-    <li class="list-group-item text-muted">Nenhuma aprovação pendente.</li>
-    {% endfor %}
-  </ul>
+{% if not r.linhas %}
+<div class="wc-caixa text-center py-5">Nenhuma linha sob sua responsabilidade.</div>
+{% else %}
+<div class="row g-4 align-items-start">
+  <div class="col-lg-8" id="grade-linhas">
+    <div class="row g-3">
+      {% for item in r.linhas %}
+      <div class="col-md-6">{% include "componentes/_cartao_linha.html" with item=item link=True %}</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-4" id="coluna-lateral">
+    <div class="wc-fixo d-flex flex-column gap-3">
+      <section class="wc-painel">
+        <h2 class="h6 fw-bold mb-3">Ranking de consumo</h2>
+        <div class="wc-ranking">
+          {% for item in r.ranking %}
+          <span class="wc-ranking__pos{% if item.faixa == 'negativo' %} wc-valor-negativo{% endif %}">{{ forloop.counter }}</span>
+          <div>
+            <a href="{% url 'carteiras:extrato' item.linha.pk %}" class="link-light text-decoration-none">{{ item.linha.codigo_sap }} — {{ item.linha.nome }}</a>
+            <div class="mt-1">{% include "componentes/_barra_consumo.html" with pct=item.pct_consumo faixa=item.faixa %}</div>
+          </div>
+          <span class="fw-bold{% if item.faixa == 'negativo' %} wc-valor-negativo{% endif %}">{% if item.pct_consumo is None %}<span class="wc-rotulo">sem orçamento</span>{% else %}{{ item.pct_consumo }}%{% endif %}</span>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="wc-painel{% if r.pendentes %} border-warning-subtle{% endif %}">
+        <h2 class="h6 fw-bold mb-3{% if r.pendentes %} text-warning{% endif %}">Aprovações pendentes</h2>
+        {% for p in r.pendentes %}
+        <div class="d-flex justify-content-between align-items-center gap-2{% if not forloop.last %} mb-3{% endif %}">
+          <div>
+            #{{ p.pk }} · {{ p.solicitante.codigo_sap }} ← {{ p.credora.codigo_sap }}
+            <div class="wc-rotulo">{{ p.get_status_display }}</div>
+          </div>
+          <div class="text-end">
+            <div class="fw-bold">{{ p.valor|usd }}</div>
+            <a href="{% url 'emprestimos:detalhe' p.pk %}" class="btn btn-sm wc-btn-primario py-1 mt-1">Revisar</a>
+          </div>
+        </div>
+        {% empty %}
+        <p class="wc-rotulo mb-0">Nenhuma aprovação pendente.</p>
+        {% endfor %}
+      </section>
+    </div>
+  </div>
 </div>
+{% endif %}
 {% endblock %}

@@ -1,0 +1,6 @@
+{% comment %}Uso: {% include "componentes/_indicador.html" with rotulo="..." valor="..." apoio="..." variante="alerta|perigo|" %}{% endcomment %}
+<div class="wc-indicador{% if variante %} wc-indicador--{{ variante }}{% endif %}">
+  <div class="wc-rotulo">{{ rotulo }}</div>
+  <div class="wc-indicador__valor">{{ valor }}</div>
+  {% if apoio %}<div class="wc-indicador__apoio">{{ apoio }}</div>{% endif %}
+</div>
