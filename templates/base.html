@@ -1,0 +1,54 @@
+<!doctype html>
+{% load emprestimos_tags %}
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}WIP Cash{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand-md navbar-dark bg-dark mb-4">
+  <div class="container">
+    <a class="navbar-brand" href="{% url 'home' %}">WIP Cash</a>
+    {% if user.is_authenticated %}
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Alternar menu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="menu">
+      <ul class="navbar-nav me-auto">
+        {% if user.papel == "lider" %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'carteiras:minhas_linhas' %}">Minhas linhas</a></li>
+        {% endif %}
+        {% if user.papel == "supervisor" or user.papel == "coordenador" or user.papel == "admin" or user.is_superuser %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'carteiras:painel' %}">Painel</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'carteiras:associacao' %}">Associação</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'scrap:lancar' %}">Lançar scrap</a></li>
+        {% endif %}
+        {% if user.papel == "admin" or user.is_superuser %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'scrap:importar' %}">Importar scrap</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'carteiras:ajuste' %}">Ajuste</a></li>
+        {% endif %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'emprestimos:lista' %}">Empréstimos{% pendencias_emprestimo user as n_pend %}{% if n_pend %} <span class="badge text-bg-warning">{{ n_pend }}</span>{% endif %}</a></li>
+        {% if user.is_staff %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Administração</a></li>
+        {% endif %}
+      </ul>
+      <span class="navbar-text me-3">{{ user.get_full_name|default:user.username }}</span>
+      <form method="post" action="{% url 'logout' %}" class="d-inline">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-light btn-sm">Sair</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</nav>
+<main class="container">
+  {% for message in messages %}
+  <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %}" role="alert">{{ message }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

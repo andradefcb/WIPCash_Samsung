@@ -1,0 +1,9 @@
+.venv/
+db.sqlite3
+media/
+__pycache__/
+.pytest_cache/
+.superpowers/
+staticfiles/
+logs/
+.claude/

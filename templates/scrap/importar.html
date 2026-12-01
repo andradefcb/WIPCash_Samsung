@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Importar scrap - WIP Cash{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Importar scrap</h1>
+  <a href="{% url 'scrap:historico' %}" class="btn btn-outline-secondary btn-sm">Histórico de importações</a>
+</div>
+{% if erro %}<div class="alert alert-danger" role="alert">{{ erro }}</div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="card shadow-sm card-body" novalidate>
+  {% csrf_token %}
+  <label class="form-label" for="{{ form.arquivo.id_for_label }}">{{ form.arquivo.label }}</label>
+  {{ form.arquivo }}
+  {% for e in form.arquivo.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+  <div class="mt-3"><button type="submit" class="btn btn-primary">Enviar e ver prévia</button></div>
+</form>
+{% endblock %}

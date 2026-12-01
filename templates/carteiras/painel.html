@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load dinheiro %}
+{% block title %}Painel - WIP Cash{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Painel</h1>
+<p class="text-muted">Competência {{ competencia|date:"m/Y" }}</p>
+
+<div class="card shadow-sm mb-4">
+  <div class="table-responsive">
+    <table class="table table-sm mb-0 align-middle">
+      <thead><tr><th>Linha</th><th>Líder</th><th class="text-end">Orçamento</th><th class="text-end">Consumido</th><th class="text-end">Saldo</th></tr></thead>
+      <tbody>
+        {% for c in cartoes %}
+        <tr{% if c.saldo < 0 %} class="table-danger"{% endif %}>
+          <td><a href="{% url 'carteiras:extrato' c.linha.pk %}">{{ c.linha.nome }}</a> <span class="text-muted small">{{ c.linha.codigo_sap }}</span></td>
+          <td>{{ c.lider|default:"sem líder" }}</td>
+          <td class="text-end">{% if c.orcamento is not None %}{{ c.orcamento|usd }}{% else %}—{% endif %}</td>
+          <td class="text-end">{{ c.consumido|usd }}</td>
+          <td class="text-end fw-bold {% if c.saldo < 0 %}text-danger{% endif %}">{{ c.saldo|usd }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-3">Nenhuma linha disponível.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header">Aprovações pendentes</div>
+  <ul class="list-group list-group-flush">
+    {% for p in pedidos %}
+    <li class="list-group-item">
+      <a href="{% url 'emprestimos:detalhe' p.pk %}">#{{ p.pk }}</a>
+      {{ p.solicitante.nome }} pede {{ p.valor|usd }} de {{ p.credora.nome }}
+      <span class="badge text-bg-secondary">{{ p.get_status_display }}</span>
+    </li>
+    {% empty %}
+    <li class="list-group-item text-muted">Nenhuma aprovação pendente.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

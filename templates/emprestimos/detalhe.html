@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load dinheiro %}
+{% block title %}Empréstimo #{{ pedido.pk }} - WIP Cash{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <h1 class="h3 mb-0">Empréstimo #{{ pedido.pk }}</h1>
+  <span class="badge text-bg-secondary fs-6">{{ pedido.get_status_display }}</span>
+</div>
+
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <dl class="row mb-0">
+    <dt class="col-sm-3">Linha solicitante</dt><dd class="col-sm-9">{{ pedido.solicitante.nome }} ({{ pedido.solicitante.codigo_sap }})</dd>
+    <dt class="col-sm-3">Linha credora</dt><dd class="col-sm-9">{{ pedido.credora.nome }} ({{ pedido.credora.codigo_sap }})</dd>
+    <dt class="col-sm-3">Valor</dt><dd class="col-sm-9">{{ pedido.valor|usd }}</dd>
+    <dt class="col-sm-3">Motivo</dt><dd class="col-sm-9">{{ pedido.motivo|linebreaksbr }}</dd>
+    <dt class="col-sm-3">Pedido em</dt><dd class="col-sm-9">{{ pedido.criado_em|date:"d/m/Y H:i" }}</dd>
+  </dl>
+</div></div>
+
+{% if pendentes %}
+<div class="alert alert-warning">Falta aprovar: {% for u in pendentes %}{{ u.get_full_name|default:u.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+{% endif %}
+
+<div class="card shadow-sm mb-3">
+  <div class="card-header">Linha do tempo</div>
+  <ul class="list-group list-group-flush">
+    {% for d in decisoes %}
+    <li class="list-group-item">
+      <strong>{% if d.usuario %}{{ d.usuario.get_full_name|default:d.usuario.username }}{% else %}Sistema{% endif %}</strong>
+      · {{ d.get_etapa_display }} ·
+      {% if d.etapa == "CANCELAMENTO" %}Cancelado{% elif d.aprovado %}Aprovado{% else %}Recusado{% endif %}
+      <span class="text-muted small">{{ d.criado_em|date:"d/m/Y H:i" }}</span>
+      {% if d.comentario %}<div class="small">{{ d.comentario }}</div>{% endif %}
+    </li>
+    {% empty %}
+    <li class="list-group-item text-muted">Nenhuma decisão registrada ainda.</li>
+    {% endfor %}
+  </ul>
+</div>
+
+{% if pode_responder or pode_decidir or pode_cancelar %}
+<div class="card shadow-sm"><div class="card-body">
+  {% comment %}
+    O comentário é um textarea (Enter quebra linha, não envia) e cada grupo de ações
+    tem o seu próprio formulário: nenhum Enter aprova ou aceita sem querer.
+  {% endcomment %}
+  {% if pode_responder %}
+  <form method="post" class="mb-2">
+    {% csrf_token %}
+    <textarea name="comentario" class="form-control mb-2" rows="2" placeholder="Comentário (opcional)" maxlength="500"></textarea>
+    <button type="submit" class="btn btn-success" formaction="{% url 'emprestimos:acao' pedido.pk 'aceitar' %}">Aceitar</button>
+    <button type="submit" class="btn btn-outline-danger" formaction="{% url 'emprestimos:acao' pedido.pk 'recusar' %}">Recusar</button>
+  </form>
+  {% endif %}
+  {% if pode_decidir %}
+  <form method="post" class="mb-2">
+    {% csrf_token %}
+    <textarea name="comentario" class="form-control mb-2" rows="2" placeholder="Comentário (opcional)" maxlength="500"></textarea>
+    <button type="submit" class="btn btn-success" formaction="{% url 'emprestimos:acao' pedido.pk 'aprovar' %}">Aprovar</button>
+    <button type="submit" class="btn btn-outline-danger" formaction="{% url 'emprestimos:acao' pedido.pk 'rejeitar' %}">Rejeitar</button>
+  </form>
+  {% endif %}
+  {% if pode_cancelar %}
+  <form method="post" action="{% url 'emprestimos:acao' pedido.pk 'cancelar' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline-secondary">Cancelar pedido</button>
+  </form>
+  {% endif %}
+</div></div>
+{% endif %}
+<a href="{% url 'emprestimos:lista' %}" class="btn btn-link mt-2">Voltar à lista</a>
+{% endblock %}

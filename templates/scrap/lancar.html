@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Lançar scrap - WIP Cash{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Lançar scrap</h1>
+{% if erro %}<div class="alert alert-danger" role="alert">{{ erro }}</div>{% endif %}
+<form method="post" class="card shadow-sm card-body" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="row g-3">
+    {% for campo in form %}
+    {% if campo.name != "estorno" %}
+    <div class="col-md-6">
+      <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}{% if campo.field.required %} *{% endif %}</label>
+      {{ campo }}
+      {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
+      {% for e in campo.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    {% endfor %}
+    {% if form.permite_estorno %}
+    <div class="col-12">
+      <div class="form-check">
+        {{ form.estorno }}
+        <label class="form-check-label" for="{{ form.estorno.id_for_label }}">Estorno (devolve o valor à carteira)</label>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  <div class="mt-3"><button type="submit" class="btn btn-primary">Lançar</button></div>
+</form>
+{% endblock %}

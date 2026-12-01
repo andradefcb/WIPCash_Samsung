@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Associação de líderes - WIP Cash{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Associação de líderes</h1>
+{% for i in itens %}
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between gap-2">
+      <div>
+        <h2 class="h5 mb-0">{{ i.linha.nome }}</h2>
+        <span class="text-muted small">{{ i.linha.codigo_sap }} · Líder atual: {{ i.lider|default:"sem líder" }}</span>
+      </div>
+      <div class="d-flex flex-wrap gap-2 align-items-start">
+        <form method="post" action="{% url 'carteiras:associar' i.linha.pk %}" class="d-flex gap-2">
+          {% csrf_token %}
+          <input type="hidden" name="acao" value="associar">
+          <select name="lider" class="form-select form-select-sm" aria-label="Líder de {{ i.linha.nome }}">
+            {% for valor, rotulo in i.form.fields.lider.choices %}<option value="{{ valor }}">{{ rotulo }}</option>{% endfor %}
+          </select>
+          <button type="submit" class="btn btn-sm btn-primary">Associar</button>
+        </form>
+        {% if i.lider %}
+        <form method="post" action="{% url 'carteiras:associar' i.linha.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="acao" value="remover">
+          <button type="submit" class="btn btn-sm btn-outline-danger">Remover</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    <details class="mt-2">
+      <summary class="small">Histórico de responsáveis</summary>
+      <ul class="small mb-0 mt-1">
+        {% for h in i.historico %}
+        <li>{{ h.lider.get_full_name|default:h.lider.username }} — {{ h.inicio|date:"d/m/Y H:i" }} a {% if h.fim %}{{ h.fim|date:"d/m/Y H:i" }}{% else %}atual{% endif %}</li>
+        {% empty %}<li class="text-muted">Sem histórico.</li>{% endfor %}
+      </ul>
+    </details>
+  </div>
+</div>
+{% empty %}
+<div class="alert alert-info">Nenhuma linha disponível.</div>
+{% endfor %}
+{% endblock %}
