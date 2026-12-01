@@ -81,3 +81,45 @@ def test_indicador_de_estouradas_mostra_nome(client, admin_user, linha):
     html = client.get("/gestao/").content.decode()
     indicador = html.split("Linhas estouradas", 1)[1].split("Aprovações pendentes", 1)[0]
     assert "L01 — Linha 1" in indicador
+
+
+def test_dashboard_analisa_o_mes_escolhido(client, admin_user, linha):
+    from datetime import date
+    nov, dez = date(2026, 11, 1), date(2026, 12, 1)
+    lancar(linha, Decimal("1000"), TipoLancamento.ORCAMENTO, "orç nov", competencia=nov)
+    lancar(linha, Decimal("-1200"), TipoLancamento.SCRAP, "scrap nov", competencia=nov)
+    lancar(linha, Decimal("500"), TipoLancamento.ORCAMENTO, "orç dez", competencia=dez)
+    client.force_login(admin_user)
+    r = client.get("/gestao/?competencia=2026-11")
+    html = r.content.decode()
+    assert r.context["r"].competencia == nov
+    assert "Novembro/2026" in html and "US$ -200,00" in html and "⚠ estourada" in html
+    assert f'href="/linhas/{linha.pk}/?competencia=2026-11"' in html  # o cartão abre o extrato do mesmo mês
+    html_dez = client.get("/gestao/?competencia=2026-12").content.decode()
+    assert "US$ 500,00" in html_dez and "⚠ estourada" not in html_dez
+
+
+def test_seletor_lista_meses_com_movimento_e_o_atual(client, admin_user, linha):
+    from datetime import date
+    lancar(linha, Decimal("10"), TipoLancamento.ORCAMENTO, "x", competencia=date(2026, 9, 1))
+    client.force_login(admin_user)
+    html = client.get("/gestao/").content.decode()
+    assert 'name="competencia"' in html
+    assert 'value="2026-09"' in html
+    assert f'value="{competencia_atual():%Y-%m}" selected' in html
+
+
+def test_mes_invalido_volta_para_o_atual(client, admin_user, linha):
+    client.force_login(admin_user)
+    r = client.get("/gestao/?competencia=abc")
+    assert r.status_code == 200 and r.context["r"].competencia == competencia_atual()
+
+
+def test_aprovacoes_pendentes_nao_dependem_do_mes_escolhido(client, linha, linha_b, lider, lider_b, coordenador):
+    from emprestimos.services import pedir, responder_credor
+    _orcar(linha_b, "1000")
+    pedido = pedir(linha, linha_b, Decimal("600"), "cobrir scrap", lider)
+    responder_credor(pedido, lider_b, aceita=True)
+    client.force_login(coordenador)
+    html = client.get("/gestao/?competencia=2020-01").content.decode()
+    assert f"/emprestimos/{pedido.pk}/" in html

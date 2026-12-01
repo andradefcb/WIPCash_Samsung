@@ -93,11 +93,21 @@ def extrato(request, pk):
 
 @papel_requerido(Papel.SUPERVISOR, Papel.COORDENADOR)
 def painel(request):
-    r = resumo_painel(request.user)
+    atual = competencia_atual()
+    competencia = _parse_competencia(request.GET.get("competencia", "")) or atual
+    r = resumo_painel(request.user, competencia)
+    existentes = set(
+        Lancamento.objects.filter(linha__in=linhas_visiveis(request.user))
+        .values_list("competencia", flat=True).distinct()
+    )
+    competencias = sorted(existentes | {atual, competencia}, reverse=True)
     nomes = [f"{i.linha.codigo_sap} — {i.linha.nome}" for i in r.estouradas]
     apoio_estouradas = ", ".join(nomes[:3]) + (f" +{len(nomes) - 3}" if len(nomes) > 3 else "")
     return render(request, "carteiras/painel.html", {
         "r": r,
+        "competencias": competencias,
+        "e_mes_atual": competencia == atual,
+        "e_mes_anterior": competencia < atual,
         "apoio_saldo": f"de {usd(r.orcamento_total)} orçados",
         "valor_estouradas": f"{len(r.estouradas)} de {len(r.linhas)}",
         "apoio_estouradas": apoio_estouradas or "nenhuma",

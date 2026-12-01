@@ -1,6 +1,6 @@
 {% load dinheiro %}
-{% comment %}Cartão de linha. Uso: {% include "componentes/_cartao_linha.html" with item=<LinhaPainel> link=True grande=False %}{% endcomment %}
-<{% if link %}a href="{% url 'carteiras:extrato' item.linha.pk %}"{% else %}div{% endif %} class="wc-cartao{% if item.estourada %} wc-cartao--estouro{% endif %}">
+{% comment %}Cartão de linha. Uso: {% include "componentes/_cartao_linha.html" with item=<LinhaPainel> link=True grande=False mes=<date opcional> %}{% endcomment %}
+<{% if link %}a href="{% url 'carteiras:extrato' item.linha.pk %}{% if mes %}?competencia={{ mes|date:'Y-m' }}{% endif %}"{% else %}div{% endif %} class="wc-cartao{% if item.estourada %} wc-cartao--estouro{% endif %}">
   <div class="wc-cartao__topo">
     <span class="wc-chip"></span>
     {% if item.estourada %}<span class="wc-selo">⚠ estourada</span>{% endif %}
