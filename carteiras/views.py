@@ -94,7 +94,7 @@ def extrato(request, pk):
 @papel_requerido(Papel.SUPERVISOR, Papel.COORDENADOR)
 def painel(request):
     r = resumo_painel(request.user)
-    nomes = [i.linha.codigo_sap for i in r.estouradas]
+    nomes = [f"{i.linha.codigo_sap} — {i.linha.nome}" for i in r.estouradas]
     apoio_estouradas = ", ".join(nomes[:3]) + (f" +{len(nomes) - 3}" if len(nomes) > 3 else "")
     return render(request, "carteiras/painel.html", {
         "r": r,

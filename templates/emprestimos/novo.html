@@ -11,17 +11,17 @@
     <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>
     {% endif %}
 
-    <div class="wc-rotulo mb-1">De</div>
-    <div class="wc-painel d-flex justify-content-between align-items-center mb-2">
-      <div><span class="wc-chip d-inline-block align-middle me-2"></span>{{ linha.codigo_sap }} — {{ linha.nome }}</div>
-      <div class="fw-bold {% if saldo_linha < 0 %}wc-valor-negativo{% endif %}">{{ saldo_linha|usd }}</div>
+    <label for="{{ form.credora.id_for_label }}" class="wc-rotulo mb-1">Pedir à linha (empresta)</label>
+    <div class="mb-2">
+      {{ form.credora }}
+      {% for e in form.credora.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
     </div>
     <div class="wc-transferencia__seta mb-1" aria-hidden="true">↓</div>
 
-    <label for="{{ form.credora.id_for_label }}" class="wc-rotulo mb-1">Para</label>
-    <div class="mb-3">
-      {{ form.credora }}
-      {% for e in form.credora.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    <div class="wc-rotulo mb-1">Sua linha (recebe)</div>
+    <div class="wc-painel d-flex justify-content-between align-items-center mb-3">
+      <div><span class="wc-chip d-inline-block align-middle me-2"></span>{{ linha.codigo_sap }} — {{ linha.nome }}</div>
+      <div class="fw-bold {% if saldo_linha < 0 %}wc-valor-negativo{% endif %}">{{ saldo_linha|usd }}</div>
     </div>
 
     <label for="{{ form.valor.id_for_label }}" class="wc-rotulo mb-1">{{ form.valor.label }}</label>

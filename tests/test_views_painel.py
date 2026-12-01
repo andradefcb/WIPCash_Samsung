@@ -65,3 +65,19 @@ def test_pendencia_tem_botao_revisar(client, linha, linha_b, lider, lider_b, coo
     html = client.get("/gestao/").content.decode()
     assert "Revisar" in html and f"/emprestimos/{pedido.pk}/" in html
     assert "US$ 600,00 em análise" in html
+
+
+def test_coluna_lateral_fica_fixa(client, admin_user, linha):
+    client.force_login(admin_user)
+    html = client.get("/gestao/").content.decode()
+    import re
+    tag = re.search(r'<div[^>]*id="coluna-lateral"[^>]*>', html).group(0)
+    assert "wc-fixo" in tag
+
+
+def test_indicador_de_estouradas_mostra_nome(client, admin_user, linha):
+    _scrap(linha, "10")
+    client.force_login(admin_user)
+    html = client.get("/gestao/").content.decode()
+    indicador = html.split("Linhas estouradas", 1)[1].split("Aprovações pendentes", 1)[0]
+    assert "L01 — Linha 1" in indicador

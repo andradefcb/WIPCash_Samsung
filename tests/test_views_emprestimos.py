@@ -198,7 +198,7 @@ def test_pedido_de_mes_anterior_nao_mostra_aceitar_nem_aprovar(
 def test_novo_pedido_no_estilo_transferencia(client, lider, linha, linha_b, com_saldo):
     client.force_login(lider)
     html = client.get(f"/emprestimos/novo/{linha.pk}/").content.decode()
-    assert ">De<" in html and ">Para<" in html
+    assert "Sua linha (recebe)" in html and "Pedir à linha (empresta)" in html
     assert "US$ 100,00" in html  # saldo da linha solicitante
     assert "wc-btn-primario" in html
 

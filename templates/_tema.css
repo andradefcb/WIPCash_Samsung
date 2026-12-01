@@ -187,5 +187,7 @@ a.wc-lista__item:hover .wc-lista__titulo { text-decoration: underline; }
 .wc-valor-grande { font-size: 1.6rem; font-weight: 700; }
 
 @media (min-width: 992px) {
-  .wc-fixo { position: sticky; top: 1rem; }
+  /* Coluna lateral do painel: acompanha a rolagem; se for mais alta que a tela, rola por dentro
+     (assim as aprovações pendentes nunca ficam escondidas). */
+  .wc-fixo { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
 }
