@@ -1,0 +1,79 @@
+<h2>Dashboard da coordenação — grade de cartões + ranking</h2>
+<p class="subtitle">Cartões à esquerda (clicar abre o extrato da linha), ranking e aprovações à direita. Com muitas linhas, a grade rola e o painel da direita fica fixo.</p>
+
+<div class="mockup">
+  <div class="mockup-header">/gestao/ — coord1</div>
+  <div class="mockup-body" style="background:#0e1525;padding:20px;font-family:Segoe UI,system-ui,sans-serif;color:#e8ecf4;font-size:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:-20px -20px 16px;padding:12px 20px;background:#0a1020;border-bottom:2px solid #f59e0b">
+      <div style="font-weight:800;font-size:14px">WIP Cash <span style="font-weight:400;opacity:.6;font-size:12px">| painel da coordenação</span></div>
+      <div style="opacity:.75">Painel · Associação · Lançar scrap · Empréstimos <span style="background:#f59e0b;color:#111;border-radius:8px;padding:0 6px;font-weight:700">1</span> · coord1</div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+      <div style="font-size:18px;font-weight:700">Visão geral · Novembro/2026</div>
+      <div style="opacity:.6">atualizado agora</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">
+      <div style="background:#151f35;border:1px solid #24314f;border-radius:12px;padding:12px"><div style="opacity:.6">Saldo total</div><b style="font-size:18px">US$ 10.632,60</b><div style="opacity:.5">de US$ 20.000,00 orçados</div></div>
+      <div style="background:#151f35;border:1px solid #24314f;border-radius:12px;padding:12px"><div style="opacity:.6">Consumo do mês</div><b style="font-size:18px">US$ 9.367,40</b><div style="height:5px;background:#24314f;border-radius:3px;margin-top:6px"><div style="width:47%;height:100%;background:#f59e0b;border-radius:3px"></div></div></div>
+      <div style="background:#3b1220;border:1px solid #6b1d30;border-radius:12px;padding:12px"><div style="opacity:.75">Linhas estouradas</div><b style="font-size:18px;color:#fca5a5">1 de 4</b><div style="opacity:.6">L02 — SMT</div></div>
+      <div style="background:#3a2a08;border:1px solid #6b4e0e;border-radius:12px;padding:12px"><div style="opacity:.75">Aprovações pendentes</div><b style="font-size:18px;color:#fcd34d">1</b><div style="opacity:.6">US$ 600,00 em análise</div></div>
+    </div>
+
+    <div style="display:flex;gap:14px;align-items:flex-start">
+      <!-- Grade -->
+      <div style="flex:2;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div style="border-radius:14px;padding:14px;background:linear-gradient(120deg,#5b1020,#8b1a2e);box-shadow:0 8px 20px rgba(0,0,0,.35)">
+          <div style="display:flex;justify-content:space-between"><div style="width:28px;height:20px;border-radius:4px;background:linear-gradient(135deg,#fcd34d,#f59e0b)"></div><span style="background:rgba(0,0,0,.25);border-radius:8px;padding:1px 8px">⚠ estourada</span></div>
+          <div style="opacity:.85;margin-top:8px">L02 — SMT · lider2</div>
+          <div style="font-size:22px;font-weight:800">US$ -550,75</div>
+          <div style="height:5px;background:rgba(255,255,255,.2);border-radius:3px;margin-top:8px"><div style="width:100%;height:100%;background:#fca5a5;border-radius:3px"></div></div>
+          <div style="display:flex;justify-content:space-between;opacity:.75;margin-top:4px"><span>111% consumido</span><span>orç. 5.000,00</span></div>
+        </div>
+        <div style="border-radius:14px;padding:14px;background:linear-gradient(120deg,#123a7a,#1e5bb8);box-shadow:0 8px 20px rgba(0,0,0,.35)">
+          <div style="width:28px;height:20px;border-radius:4px;background:linear-gradient(135deg,#fcd34d,#f59e0b)"></div>
+          <div style="opacity:.85;margin-top:8px">L04 — Teste · lider4</div>
+          <div style="font-size:22px;font-weight:800">US$ 3.200,00</div>
+          <div style="height:5px;background:rgba(255,255,255,.2);border-radius:3px;margin-top:8px"><div style="width:36%;height:100%;background:#fcd34d;border-radius:3px"></div></div>
+          <div style="display:flex;justify-content:space-between;opacity:.75;margin-top:4px"><span>36% consumido</span><span>orç. 5.000,00</span></div>
+        </div>
+        <div style="border-radius:14px;padding:14px;background:linear-gradient(120deg,#123a7a,#1e5bb8);box-shadow:0 8px 20px rgba(0,0,0,.35)">
+          <div style="width:28px;height:20px;border-radius:4px;background:linear-gradient(135deg,#fcd34d,#f59e0b)"></div>
+          <div style="opacity:.85;margin-top:8px">L01 — Montagem · lider1</div>
+          <div style="font-size:22px;font-weight:800">US$ 3.689,25</div>
+          <div style="height:5px;background:rgba(255,255,255,.2);border-radius:3px;margin-top:8px"><div style="width:26%;height:100%;background:#4ade80;border-radius:3px"></div></div>
+          <div style="display:flex;justify-content:space-between;opacity:.75;margin-top:4px"><span>26% consumido</span><span>orç. 5.000,00</span></div>
+        </div>
+        <div style="border-radius:14px;padding:14px;background:linear-gradient(120deg,#123a7a,#1e5bb8);box-shadow:0 8px 20px rgba(0,0,0,.35)">
+          <div style="width:28px;height:20px;border-radius:4px;background:linear-gradient(135deg,#fcd34d,#f59e0b)"></div>
+          <div style="opacity:.85;margin-top:8px">L03 — Embalagem · lider3</div>
+          <div style="font-size:22px;font-weight:800">US$ 4.294,10</div>
+          <div style="height:5px;background:rgba(255,255,255,.2);border-radius:3px;margin-top:8px"><div style="width:14%;height:100%;background:#4ade80;border-radius:3px"></div></div>
+          <div style="display:flex;justify-content:space-between;opacity:.75;margin-top:4px"><span>14% consumido</span><span>orç. 5.000,00</span></div>
+        </div>
+      </div>
+
+      <!-- Coluna direita -->
+      <div style="flex:1;display:flex;flex-direction:column;gap:12px">
+        <div style="background:#121b2f;border:1px solid #1f2a44;border-radius:12px;padding:12px">
+          <div style="font-weight:700;margin-bottom:8px">Ranking de consumo</div>
+          <div style="display:grid;grid-template-columns:18px 1fr auto;row-gap:8px;align-items:center">
+            <b style="color:#fca5a5">1</b><div><div>L02 — SMT</div><div style="height:4px;background:#24314f;border-radius:3px;margin-top:3px"><div style="width:100%;height:100%;background:#f87171;border-radius:3px"></div></div></div><b style="color:#fca5a5;padding-left:8px">111%</b>
+            <b>2</b><div><div>L04 — Teste</div><div style="height:4px;background:#24314f;border-radius:3px;margin-top:3px"><div style="width:36%;height:100%;background:#fcd34d;border-radius:3px"></div></div></div><b style="padding-left:8px">36%</b>
+            <b>3</b><div><div>L01 — Montagem</div><div style="height:4px;background:#24314f;border-radius:3px;margin-top:3px"><div style="width:26%;height:100%;background:#4ade80;border-radius:3px"></div></div></div><b style="padding-left:8px">26%</b>
+            <b>4</b><div><div>L03 — Embalagem</div><div style="height:4px;background:#24314f;border-radius:3px;margin-top:3px"><div style="width:14%;height:100%;background:#4ade80;border-radius:3px"></div></div></div><b style="padding-left:8px">14%</b>
+          </div>
+        </div>
+        <div style="background:#121b2f;border:1px solid #6b4e0e;border-radius:12px;padding:12px">
+          <div style="font-weight:700;margin-bottom:8px;color:#fcd34d">Aprovações pendentes</div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>#1 · L02 ← L01<div style="opacity:.6">aguardando sua aprovação</div></div>
+            <b>US$ 600,00</b>
+          </div>
+          <div style="margin-top:10px;text-align:center;background:#f59e0b;color:#111;border-radius:8px;padding:6px;font-weight:700">Revisar</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
