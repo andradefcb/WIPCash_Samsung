@@ -5,6 +5,7 @@ from contextlib import contextmanager
 
 from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 
 from core.templatetags.dinheiro import usd
 from notificacoes.services import enviar_email
@@ -62,7 +63,7 @@ def _agendar_envio(linha, competencia, saldo_atual, lancamentos) -> None:
     orc = OrcamentoMensal.objects.filter(linha=linha, competencia=competencia).first()
     orcamento = orc.valor if orc else 0
     linhas_lanc = "\n".join(
-        f"- {l.criado_em:%d/%m/%Y %H:%M} | {l.get_tipo_display()} | {l.descricao} | {usd(l.valor)}"
+        f"- {timezone.localtime(l.criado_em):%d/%m/%Y %H:%M} | {l.get_tipo_display()} | {l.descricao} | {usd(l.valor)}"
         for l in lancamentos
     )
     lider = linha.lider_atual

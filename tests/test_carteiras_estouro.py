@@ -122,3 +122,15 @@ def test_falha_no_envio_nao_quebra_lancar(
         with django_capture_on_commit_callbacks(execute=True):
             lanc = lancar(linha, Decimal("-150"), SCRAP, "s")
     assert Lancamento.objects.filter(pk=lanc.pk).exists()
+
+
+def test_horario_do_email_no_fuso_local(db, linha, mailoutbox, django_capture_on_commit_callbacks):
+    from django.utils import timezone
+
+    from carteiras.models import Lancamento
+
+    with django_capture_on_commit_callbacks(execute=True):
+        lancar(linha, Decimal("-10"), SCRAP, "s")
+    lanc = Lancamento.objects.get(descricao="s")
+    esperado = f"{timezone.localtime(lanc.criado_em):%d/%m/%Y %H:%M} | Scrap | s |"
+    assert esperado in mailoutbox[0].body
