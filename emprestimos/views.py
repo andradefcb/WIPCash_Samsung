@@ -5,7 +5,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from carteiras.services import linhas_lideradas, linhas_visiveis
+from carteiras.services import competencia_atual, linhas_lideradas, linhas_visiveis
 from core.permissions import e_admin
 
 from .forms import PedidoForm
@@ -79,12 +79,14 @@ def detalhe(request, pk):
     aguardando_credor = pedido.status == StatusPedido.AGUARDANDO_CREDOR
     aguardando_chefia = pedido.status == StatusPedido.AGUARDANDO_APROVACAO
     pendentes = aprovadores_pendentes(pedido) if aguardando_chefia else set()
+    # Pedido de mês anterior só pode ser cancelado (o serviço recusa aceite/aprovação).
+    do_mes_atual = pedido.competencia == competencia_atual()
     return render(request, "emprestimos/detalhe.html", {
         "pedido": pedido,
         "decisoes": pedido.decisoes.select_related("usuario").order_by("criado_em", "id"),
         "pendentes": sorted(pendentes, key=lambda x: x.get_full_name() or x.username),
-        "pode_responder": aguardando_credor and pedido.credora.lider_atual == u,
-        "pode_decidir": aguardando_chefia and u in pendentes,
+        "pode_responder": do_mes_atual and aguardando_credor and pedido.credora.lider_atual == u,
+        "pode_decidir": do_mes_atual and aguardando_chefia and u in pendentes,
         "pode_cancelar": (aguardando_credor or aguardando_chefia)
         and pedido.solicitante.lider_atual == u,
     })

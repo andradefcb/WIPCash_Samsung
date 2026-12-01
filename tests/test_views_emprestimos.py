@@ -176,3 +176,20 @@ def test_cancelar_fica_em_formulario_proprio(client, pedido, lider):
     form_cancelar = [f for f in _forms(html) if "/cancelar/" in f]
     assert len(form_cancelar) == 1
     assert "/aceitar/" not in form_cancelar[0] and "/aprovar/" not in form_cancelar[0]
+
+
+@pytest.mark.parametrize("etapa", ["credor", "chefia"])
+def test_pedido_de_mes_anterior_nao_mostra_aceitar_nem_aprovar(
+        client, pedido, lider, lider_b, supervisor, etapa):
+    from datetime import date
+
+    from emprestimos.services import responder_credor
+
+    if etapa == "chefia":
+        responder_credor(pedido, lider_b, aceita=True)
+    PedidoEmprestimo.objects.filter(pk=pedido.pk).update(competencia=date(2020, 1, 1))
+    client.force_login(lider_b if etapa == "credor" else supervisor)
+    html = client.get(f"/emprestimos/{pedido.pk}/").content.decode()
+    assert "Aceitar" not in html and "Aprovar" not in html
+    client.force_login(lider)
+    assert "Cancelar" in client.get(f"/emprestimos/{pedido.pk}/").content.decode()
