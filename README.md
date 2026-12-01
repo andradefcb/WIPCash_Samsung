@@ -8,6 +8,19 @@ Feito em Python + Django (interface em português do Brasil).
 
 ## Como rodar
 
+### Jeito mais fácil: `iniciar_wipcash.bat`
+
+Dê **duplo clique em `iniciar_wipcash.bat`** na pasta do projeto. Ele:
+
+1. na primeira vez, cria o ambiente Python (`.venv`) e instala as dependências (precisa do Python 3.12+ instalado com "Add python.exe to PATH" e de internet);
+2. atualiza o banco de dados;
+3. se ainda não houver nenhum usuário, pede para criar o administrador;
+4. abre o navegador em http://localhost:8000 e deixa o sistema rodando.
+
+Para parar, feche a janela preta (ou aperte Ctrl+C nela). Esse inicializador é para uso local e testes; em produção, siga o checklist de deploy abaixo.
+
+### Pelo terminal
+
 No Windows (PowerShell), na pasta do projeto:
 
 ```powershell
