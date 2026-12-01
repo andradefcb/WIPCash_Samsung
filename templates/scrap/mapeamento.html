@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Mapeamento de colunas - WIP Cash{% endblock %}
 {% block content %}
-<h1 class="h3 mb-1">Mapeamento de colunas</h1>
+<h1 class="h4 mb-1">Mapeamento de colunas</h1>
 <p class="text-muted">Arquivo: {{ importacao.nome_original }}. Indique qual coluna da planilha corresponde a cada campo.</p>
-<form method="post" class="card shadow-sm card-body" novalidate>
+<form method="post" class="wc-caixa" novalidate>
   {% csrf_token %}
   {{ form.non_field_errors }}
   <div class="row g-3">
@@ -15,6 +15,6 @@
     </div>
     {% endfor %}
   </div>
-  <div class="mt-3"><button type="submit" class="btn btn-primary">Salvar e ver prévia</button></div>
+  <div class="mt-3"><button type="submit" class="btn wc-btn-primario">Salvar e ver prévia</button></div>
 </form>
 {% endblock %}
