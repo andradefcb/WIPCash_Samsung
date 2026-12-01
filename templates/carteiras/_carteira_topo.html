@@ -1,0 +1,19 @@
+{% load dinheiro %}
+{% comment %}Topo da carteira (cartão grande + caixas + ações). Recebe: item (LinhaPainel), competencia, pode_pedir, mostrar_extrato.{% endcomment %}
+<div class="row g-3 align-items-stretch">
+  <div class="col-lg-7">{% include "componentes/_cartao_linha.html" with item=item link=False grande=True %}</div>
+  <div class="col-lg-5 d-flex flex-column gap-3">
+    <div class="wc-caixa">
+      <div class="wc-rotulo">Orçamento</div>
+      <div class="fs-5 fw-bold">{% if item.orcamento is not None %}{{ item.orcamento|usd }}{% else %}sem orçamento{% endif %}</div>
+    </div>
+    <div class="wc-caixa">
+      <div class="wc-rotulo">Consumido</div>
+      <div class="fs-5 fw-bold{% if item.faixa == 'negativo' %} wc-valor-negativo{% endif %}">{{ item.consumido|usd }}{% if item.pct_consumo is not None %} <span class="wc-rotulo">({{ item.pct_consumo }}%)</span>{% endif %}</div>
+    </div>
+  </div>
+</div>
+<div class="d-flex flex-wrap gap-2 my-3">
+  {% if pode_pedir %}<a href="{% url 'emprestimos:novo' item.linha.pk %}" class="btn wc-btn-primario flex-fill">⇄ Pedir empréstimo</a>{% endif %}
+  {% if mostrar_extrato %}<a href="{% url 'carteiras:extrato' item.linha.pk %}" class="btn wc-btn-secundario flex-fill">≡ Extrato</a>{% endif %}
+</div>

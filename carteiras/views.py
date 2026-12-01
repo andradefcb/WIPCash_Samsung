@@ -12,22 +12,11 @@ from core.permissions import papel_requerido
 from core.templatetags.dinheiro import usd
 
 from .forms import AjusteForm, AssociarLiderForm
-from .models import Lancamento, OrcamentoMensal, TipoLancamento
-from .painel import resumo_painel
+from .models import Lancamento, TipoLancamento
+from .painel import linha_painel, resumo_painel
 from .services import (
-    associar_lider, competencia_atual, consumido, lancar, linhas_lideradas, linhas_visiveis,
-    remover_lider, saldo,
+    associar_lider, competencia_atual, lancar, linhas_lideradas, linhas_visiveis, remover_lider,
 )
-
-
-def _resumo(linha, competencia):
-    orc = OrcamentoMensal.objects.filter(linha=linha, competencia=competencia).first()
-    return {
-        "linha": linha,
-        "saldo": saldo(linha, competencia),
-        "orcamento": orc.valor if orc else None,
-        "consumido": consumido(linha, competencia),
-    }
 
 
 def _anotar_data(lancamentos):
@@ -60,9 +49,19 @@ def _parse_competencia(texto):
 @login_required
 def minhas_linhas(request):
     competencia = competencia_atual()
-    cartoes = [_resumo(l, competencia) for l in linhas_lideradas(request.user)]
+    carteiras = []
+    for linha in linhas_lideradas(request.user):
+        ultimas = list(
+            Lancamento.objects.filter(linha=linha, competencia=competencia).order_by("-criado_em", "-id")[:5]
+        )
+        _anotar_data(ultimas)
+        carteiras.append({
+            "item": linha_painel(linha, competencia),
+            "pode_pedir": linha.ativa,  # linhas_lideradas já garante que é o líder atual
+            "ultimas": ultimas,
+        })
     return render(request, "carteiras/minhas_linhas.html", {
-        "cartoes": cartoes, "competencia": competencia,
+        "carteiras": carteiras, "competencia": competencia,
     })
 
 
@@ -83,7 +82,7 @@ def extrato(request, pk):
     _anotar_data(lancamentos)
     return render(request, "carteiras/extrato.html", {
         "linha": linha,
-        "resumo": _resumo(linha, competencia),
+        "resumo": linha_painel(linha, competencia),
         "competencia": competencia,
         "competencias": competencias,
         "lancamentos": lancamentos,

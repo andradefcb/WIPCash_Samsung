@@ -38,14 +38,16 @@ def test_lider_ve_suas_linhas(client, lider, linha, linha_b):
     html = r.content.decode()
     assert linha.nome in html and "US$" in html
     assert linha_b.nome not in html
-    assert "US$ 750,00" in html and "text-success" in html
+    assert "US$ 750,00" in html and "wc-valor-positivo" in html
     assert "US$ 250,00" in html
+    assert "25% consumido" in html
 
 
 def test_saldo_negativo_text_danger(client, lider, linha):
     lancar(linha, Decimal("-10"), TipoLancamento.SCRAP, "s")
     client.force_login(lider)
-    assert "text-danger" in client.get("/linhas/").content.decode()
+    html = client.get("/linhas/").content.decode()
+    assert "wc-valor-negativo" in html and "⚠ estourada" in html
 
 
 def test_lider_nao_ve_extrato_de_outra_linha(client, lider, linha_b):
@@ -168,3 +170,21 @@ def test_extrato_mostra_data_do_scrap(client, lider, linha, admin_user):
     assert scrap.data_exibida == data_scrap
     assert lancs["AJ"].data_exibida == timezone.localtime(lancs["AJ"].criado_em).date()
     assert data_scrap.strftime("%d/%m/%Y") in r.content.decode()
+
+
+def test_extrato_lista_movimentacoes_no_estilo_banco(client, lider, linha):
+    lancar(linha, Decimal("500"), TipoLancamento.ORCAMENTO, "ORC-X")
+    lancar(linha, Decimal("-120.5"), TipoLancamento.SCRAP, "SCRAP-X")
+    client.force_login(lider)
+    html = client.get(f"/linhas/{linha.pk}/").content.decode()
+    assert html.count('class="wc-lista__item') == 2
+    assert "US$ -120,50" in html and "US$ 500,00" in html
+    assert "wc-marcador--debito" in html and "wc-marcador--credito" in html
+    assert 'class="wc-cartao' in html
+
+
+def test_minhas_linhas_tem_acoes_rapidas(client, lider, linha):
+    client.force_login(lider)
+    html = client.get("/linhas/").content.decode()
+    assert "Pedir empréstimo" in html and f"/emprestimos/novo/{linha.pk}/" in html
+    assert "Extrato" in html and f"/linhas/{linha.pk}/" in html

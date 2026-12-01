@@ -1,0 +1,6 @@
+{% load dinheiro %}<div class="wc-lista__item">
+  <div class="wc-lista__titulo"><span class="wc-marcador {% if l.valor < 0 %}wc-marcador--debito{% else %}wc-marcador--credito{% endif %}"></span>{{ l.descricao }}
+    <div class="wc-lista__sub">{{ l.get_tipo_display }} · {% if l.data_scrap %}<span title="Data do scrap; lançado em {{ l.criado_em|date:'d/m/Y H:i' }}">{{ l.data_scrap|date:"d/m/Y" }}</span>{% else %}{{ l.criado_em|date:"d/m/Y H:i" }}{% endif %}</div>
+  </div>
+  <div class="wc-lista__valor {% if l.valor < 0 %}wc-valor-negativo{% else %}wc-valor-positivo{% endif %}">{{ l.valor|usd }}</div>
+</div>
