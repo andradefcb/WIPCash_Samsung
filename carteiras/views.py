@@ -9,25 +9,14 @@ from django.views.decorators.http import require_POST
 
 from core.models import Papel
 from core.permissions import papel_requerido
-
-from emprestimos.services import pedidos_para_acao
+from core.templatetags.dinheiro import usd
 
 from .forms import AjusteForm, AssociarLiderForm
-from .models import Lancamento, OrcamentoMensal, TipoLancamento
+from .models import Lancamento, TipoLancamento
+from .painel import linha_painel, resumo_painel
 from .services import (
-    associar_lider, competencia_atual, consumido, lancar, linhas_lideradas, linhas_visiveis,
-    remover_lider, saldo,
+    associar_lider, competencia_atual, lancar, linhas_lideradas, linhas_visiveis, remover_lider,
 )
-
-
-def _resumo(linha, competencia):
-    orc = OrcamentoMensal.objects.filter(linha=linha, competencia=competencia).first()
-    return {
-        "linha": linha,
-        "saldo": saldo(linha, competencia),
-        "orcamento": orc.valor if orc else None,
-        "consumido": consumido(linha, competencia),
-    }
 
 
 def _anotar_data(lancamentos):
@@ -60,9 +49,19 @@ def _parse_competencia(texto):
 @login_required
 def minhas_linhas(request):
     competencia = competencia_atual()
-    cartoes = [_resumo(l, competencia) for l in linhas_lideradas(request.user)]
+    carteiras = []
+    for linha in linhas_lideradas(request.user):
+        ultimas = list(
+            Lancamento.objects.filter(linha=linha, competencia=competencia).order_by("-criado_em", "-id")[:5]
+        )
+        _anotar_data(ultimas)
+        carteiras.append({
+            "item": linha_painel(linha, competencia),
+            "pode_pedir": linha.ativa,  # linhas_lideradas já garante que é o líder atual
+            "ultimas": ultimas,
+        })
     return render(request, "carteiras/minhas_linhas.html", {
-        "cartoes": cartoes, "competencia": competencia,
+        "carteiras": carteiras, "competencia": competencia,
     })
 
 
@@ -83,7 +82,7 @@ def extrato(request, pk):
     _anotar_data(lancamentos)
     return render(request, "carteiras/extrato.html", {
         "linha": linha,
-        "resumo": _resumo(linha, competencia),
+        "resumo": linha_painel(linha, competencia),
         "competencia": competencia,
         "competencias": competencias,
         "lancamentos": lancamentos,
@@ -94,14 +93,17 @@ def extrato(request, pk):
 
 @papel_requerido(Papel.SUPERVISOR, Papel.COORDENADOR)
 def painel(request):
-    competencia = competencia_atual()
-    resumos = [_resumo(l, competencia) for l in linhas_visiveis(request.user)]
-    for r in resumos:
-        r["lider"] = r["linha"].lider_atual
-    resumos.sort(key=lambda r: (r["saldo"] >= 0, r["linha"].nome))
-    pedidos = pedidos_para_acao(request.user).select_related("solicitante", "credora")
+    r = resumo_painel(request.user)
+    nomes = [f"{i.linha.codigo_sap} — {i.linha.nome}" for i in r.estouradas]
+    apoio_estouradas = ", ".join(nomes[:3]) + (f" +{len(nomes) - 3}" if len(nomes) > 3 else "")
     return render(request, "carteiras/painel.html", {
-        "cartoes": resumos, "competencia": competencia, "pedidos": pedidos,
+        "r": r,
+        "apoio_saldo": f"de {usd(r.orcamento_total)} orçados",
+        "valor_estouradas": f"{len(r.estouradas)} de {len(r.linhas)}",
+        "apoio_estouradas": apoio_estouradas or "nenhuma",
+        "variante_estouradas": "perigo" if r.estouradas else "",
+        "apoio_pendentes": f"{usd(r.valor_pendente)} em análise" if r.pendentes else "nada aguardando você",
+        "variante_pendentes": "alerta" if r.pendentes else "",
     })
 
 

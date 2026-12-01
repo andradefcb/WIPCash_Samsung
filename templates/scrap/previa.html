@@ -2,27 +2,27 @@
 {% load dinheiro %}
 {% block title %}Prévia da importação - WIP Cash{% endblock %}
 {% block content %}
-<h1 class="h3 mb-1">Prévia da importação</h1>
+<h1 class="h4 mb-1">Prévia da importação</h1>
 <p class="text-muted">Arquivo: {{ importacao.nome_original }} ({{ importacao.get_status_display }}). Esta tela não lança nada.</p>
 <div class="row g-3 mb-4">
-  <div class="col-md-4"><div class="card card-body shadow-sm"><div class="text-muted small">Válidas</div><div class="fs-4">{{ n_validas }}</div></div></div>
-  <div class="col-md-4"><div class="card card-body shadow-sm"><div class="text-muted small">Duplicadas</div><div class="fs-4">{{ n_duplicadas }}</div></div></div>
-  <div class="col-md-4"><div class="card card-body shadow-sm"><div class="text-muted small">Com erro</div><div class="fs-4">{{ n_erros }}</div></div></div>
+  <div class="col-md-4"><div class="wc-indicador"><div class="wc-rotulo">Válidas</div><div class="wc-indicador__valor">{{ n_validas }}</div></div></div>
+  <div class="col-md-4"><div class="wc-indicador"><div class="wc-rotulo">Duplicadas</div><div class="wc-indicador__valor">{{ n_duplicadas }}</div></div></div>
+  <div class="col-md-4"><div class="wc-indicador"><div class="wc-rotulo">Com erro</div><div class="wc-indicador__valor">{{ n_erros }}</div></div></div>
 </div>
 
 <h2 class="h5">Valor por linha</h2>
 {% if totais %}
-<div class="table-responsive mb-4"><table class="table table-sm table-striped bg-white">
+<div class="wc-painel table-responsive mb-4 p-2"><table class="table table-sm mb-0">
   <thead><tr><th>Linha</th><th class="text-end">A debitar</th><th class="text-end">A creditar (estornos)</th></tr></thead>
   <tbody>
-  {% for t in totais %}<tr><td>{{ t.linha.nome }} ({{ t.linha.codigo_sap }})</td><td class="text-end">{{ t.debito|usd }}</td><td class="text-end">{{ t.credito|usd }}</td></tr>{% endfor %}
+  {% for t in totais %}<tr><td>{{ t.linha.nome }} ({{ t.linha.codigo_sap }})</td><td class="text-end wc-valor-negativo">{{ t.debito|usd }}</td><td class="text-end wc-valor-positivo">{{ t.credito|usd }}</td></tr>{% endfor %}
   </tbody>
 </table></div>
 {% else %}<p class="text-muted">Nenhuma entrada válida.</p>{% endif %}
 
 <h2 class="h5">Erros</h2>
 {% if erros %}
-<div class="table-responsive mb-4"><table class="table table-sm table-striped bg-white">
+<div class="wc-painel table-responsive mb-4 p-2"><table class="table table-sm mb-0">
   <thead><tr><th>Linha da planilha</th><th>Motivo</th></tr></thead>
   <tbody>{% for e in erros %}<tr><td>{{ e.numero_linha|default:"-" }}</td><td>{{ e.motivo }}</td></tr>{% endfor %}</tbody>
 </table></div>
@@ -30,7 +30,7 @@
 
 <h2 class="h5">Duplicados (já lançados; não serão cobrados de novo)</h2>
 {% if duplicadas %}
-<div class="table-responsive mb-4"><table class="table table-sm table-striped bg-white">
+<div class="wc-painel table-responsive mb-4 p-2"><table class="table table-sm mb-0">
   <thead><tr><th>Linha da planilha</th><th>Documento</th><th>Item</th><th>Motivo</th></tr></thead>
   <tbody>{% for r in duplicadas %}<tr><td>{{ r.entrada.numero_linha|default:"-" }}</td><td>{{ r.entrada.documento_sap }}</td><td>{{ r.entrada.item }}</td><td>Já lançado</td></tr>{% endfor %}</tbody>
 </table></div>
@@ -38,9 +38,9 @@
 
 <div class="d-flex gap-2">
   {% if pode_confirmar %}
-  <form method="post" action="{% url 'scrap:confirmar' importacao.pk %}">{% csrf_token %}<button type="submit" class="btn btn-success">Confirmar importação</button></form>
+  <form method="post" action="{% url 'scrap:confirmar' importacao.pk %}">{% csrf_token %}<button type="submit" class="btn wc-btn-primario">Confirmar importação</button></form>
   {% endif %}
-  {% if importacao.status == "PREVIA" %}<a href="{% url 'scrap:mapeamento' importacao.pk %}" class="btn btn-outline-secondary">Ajustar mapeamento</a>{% endif %}
-  <a href="{% url 'scrap:historico' %}" class="btn btn-outline-secondary">Histórico</a>
+  {% if importacao.status == "PREVIA" %}<a href="{% url 'scrap:mapeamento' importacao.pk %}" class="btn wc-btn-secundario">Ajustar mapeamento</a>{% endif %}
+  <a href="{% url 'scrap:historico' %}" class="btn wc-btn-secundario">Histórico</a>
 </div>
 {% endblock %}

@@ -1,27 +1,52 @@
 {% extends "base.html" %}
+{% load dinheiro %}
 {% block title %}Pedir empréstimo - WIP Cash{% endblock %}
+{% block subtitulo %}pedir empréstimo{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Pedir empréstimo — {{ linha.nome }}</h1>
-<div class="card shadow-sm"><div class="card-body">
-  <form method="post" novalidate>
+<div style="max-width: 560px" class="mx-auto">
+  <h1 class="h4 mb-3">Pedir empréstimo</h1>
+  <form method="post" novalidate class="wc-caixa p-4">
     {% csrf_token %}
     {% if form.non_field_errors %}
     <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>
     {% endif %}
-    {% for campo in form %}
-    <div class="mb-3">
-      <label for="{{ campo.id_for_label }}" class="form-label">{{ campo.label }}</label>
-      {{ campo }}
-      {% for e in campo.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+
+    <label for="{{ form.credora.id_for_label }}" class="wc-rotulo mb-1">Pedir à linha (empresta)</label>
+    <div class="mb-2">
+      {{ form.credora }}
+      {% for e in form.credora.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
     </div>
-    {% endfor %}
-    <button type="submit" class="btn btn-primary">Enviar pedido</button>
-    <a href="{% url 'carteiras:extrato' linha.pk %}" class="btn btn-link">Voltar</a>
+    <div class="wc-transferencia__seta mb-1" aria-hidden="true">↓</div>
+
+    <div class="wc-rotulo mb-1">Sua linha (recebe)</div>
+    <div class="wc-painel d-flex justify-content-between align-items-center mb-3">
+      <div><span class="wc-chip d-inline-block align-middle me-2"></span>{{ linha.codigo_sap }} — {{ linha.nome }}</div>
+      <div class="fw-bold {% if saldo_linha < 0 %}wc-valor-negativo{% endif %}">{{ saldo_linha|usd }}</div>
+    </div>
+
+    <label for="{{ form.valor.id_for_label }}" class="wc-rotulo mb-1">{{ form.valor.label }}</label>
+    <div class="mb-3">
+      {{ form.valor }}
+      {% for e in form.valor.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+
+    <label for="{{ form.motivo.id_for_label }}" class="wc-rotulo mb-1">{{ form.motivo.label }}</label>
+    <div class="mb-4">
+      {{ form.motivo }}
+      {% for e in form.motivo.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn wc-btn-primario flex-fill">⇄ Enviar pedido</button>
+      <a href="{% url 'carteiras:extrato' linha.pk %}" class="btn wc-btn-secundario">Voltar</a>
+    </div>
   </form>
-</div></div>
+</div>
 <script>
   document.querySelectorAll("form select, form input, form textarea").forEach(function (el) {
     if (el.type !== "hidden") el.classList.add(el.tagName === "SELECT" ? "form-select" : "form-control");
   });
+  var v = document.getElementById("{{ form.valor.id_for_label }}");
+  if (v) v.classList.add("wc-valor-grande");
 </script>
 {% endblock %}

@@ -1,0 +1,193 @@
+/* WIP Cash — tema "Industrial escuro". Incluído inline pelo base.html. */
+:root, [data-bs-theme="dark"] {
+  --wc-bg: #0e1525;
+  --wc-topo: #0a1020;
+  --wc-superficie: #151f35;
+  --wc-superficie-2: #121b2f;
+  --wc-borda: #24314f;
+  --wc-texto: #e8ecf4;
+  --wc-texto-suave: #9aa6bf;
+  --wc-ambar: #f59e0b;
+  --wc-ambar-claro: #fcd34d;
+  --wc-cartao: linear-gradient(120deg, #123a7a, #1e5bb8);
+  --wc-cartao-estouro: linear-gradient(120deg, #5b1020, #8b1a2e);
+  --wc-positivo: #4ade80;
+  --wc-alerta: #fcd34d;
+  --wc-negativo: #f87171;
+  --wc-negativo-texto: #fca5a5;
+  --wc-sem: #64748b;
+
+  /* Bootstrap no tom do tema */
+  --bs-body-bg: var(--wc-bg);
+  --bs-body-color: var(--wc-texto);
+  --bs-secondary-color: var(--wc-texto-suave);
+  --bs-border-color: var(--wc-borda);
+  --bs-tertiary-bg: var(--wc-superficie-2);
+  --bs-secondary-bg: var(--wc-superficie);
+  --bs-link-color: #93c5fd;
+  --bs-link-hover-color: #bfdbfe;
+  --bs-link-color-rgb: 147, 197, 253;
+  --bs-link-hover-color-rgb: 191, 219, 254;
+  --bs-font-sans-serif: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+body { background: var(--wc-bg); color: var(--wc-texto); min-height: 100vh; }
+.text-muted, .text-body-secondary { color: var(--wc-texto-suave) !important; }
+
+/* Barra superior */
+.wc-topo {
+  background: var(--wc-topo);
+  border-bottom: 2px solid var(--wc-ambar);
+}
+.wc-topo .navbar-brand { font-weight: 800; letter-spacing: .3px; }
+.wc-topo .wc-subtitulo { font-weight: 400; opacity: .6; font-size: .8rem; margin-left: .35rem; }
+.wc-topo .nav-link { color: rgba(232, 236, 244, .75); }
+.wc-topo .nav-link:hover, .wc-topo .nav-link:focus { color: #fff; }
+
+/* Superfícies */
+.wc-caixa {
+  background: var(--wc-superficie);
+  border: 1px solid var(--wc-borda);
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+}
+.wc-painel {
+  background: var(--wc-superficie-2);
+  border: 1px solid var(--wc-borda);
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+}
+.wc-rotulo { font-size: .8rem; color: var(--wc-texto-suave); }
+
+/* Cartão de linha (estilo cartão de banco) */
+.wc-cartao {
+  display: block;
+  background: var(--wc-cartao);
+  color: #fff;
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .38);
+  text-decoration: none;
+  transition: transform .12s ease, box-shadow .12s ease;
+  min-width: 0;
+}
+a.wc-cartao:hover, a.wc-cartao:focus { color: #fff; transform: translateY(-2px); box-shadow: 0 14px 32px rgba(0, 0, 0, .5); }
+.wc-cartao--estouro { background: var(--wc-cartao-estouro); }
+.wc-cartao__topo { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.wc-cartao__nome { opacity: .88; font-size: .85rem; margin-top: .6rem; overflow-wrap: anywhere; }
+.wc-cartao__rodape { display: flex; justify-content: space-between; gap: .5rem; font-size: .78rem; opacity: .78; margin-top: .3rem; }
+.wc-cartao__numero { font-size: .7rem; letter-spacing: 2px; opacity: .7; margin-top: .5rem; }
+.wc-chip {
+  width: 34px; height: 24px; border-radius: 5px; flex: none;
+  background: linear-gradient(135deg, #fcd34d, #f59e0b);
+}
+.wc-saldo {
+  font-weight: 800;
+  line-height: 1.15;
+  font-size: clamp(1.25rem, 1rem + 1.2vw, 1.9rem);
+  overflow-wrap: anywhere;
+}
+.wc-saldo--grande { font-size: clamp(1.6rem, 1.2rem + 2vw, 2.4rem); }
+
+/* Valores */
+.wc-valor-positivo { color: var(--wc-positivo); }
+.wc-valor-negativo { color: var(--wc-negativo-texto); }
+.wc-cartao .wc-valor-positivo { color: #fff; }
+
+/* Selos */
+.wc-selo {
+  display: inline-block; border-radius: 999px; padding: .1rem .6rem;
+  font-size: .75rem; font-weight: 600; white-space: nowrap;
+  background: rgba(255, 255, 255, .12); color: var(--wc-texto);
+}
+.wc-selo--alerta { background: rgba(245, 158, 11, .18); color: var(--wc-ambar-claro); }
+.wc-selo--perigo { background: rgba(248, 113, 113, .18); color: var(--wc-negativo-texto); }
+.wc-selo--ok { background: rgba(74, 222, 128, .16); color: var(--wc-positivo); }
+.wc-cartao .wc-selo { background: rgba(0, 0, 0, .28); color: #fff; }
+
+/* Barra de consumo */
+.wc-barra { height: 6px; background: rgba(255, 255, 255, .16); border-radius: 4px; overflow: hidden; }
+.wc-painel .wc-barra, .wc-caixa .wc-barra { background: var(--wc-borda); }
+.wc-barra__fill { height: 100%; border-radius: 4px; }
+.wc-barra__fill--positivo { background: var(--wc-positivo); }
+.wc-barra__fill--alerta { background: var(--wc-alerta); }
+.wc-barra__fill--negativo { background: var(--wc-negativo); }
+.wc-barra__fill--sem { background: var(--wc-sem); }
+
+/* Indicadores */
+.wc-indicador {
+  background: var(--wc-superficie); border: 1px solid var(--wc-borda);
+  border-radius: 14px; padding: .9rem 1rem; height: 100%;
+}
+.wc-indicador__valor { font-size: 1.35rem; font-weight: 700; overflow-wrap: anywhere; }
+.wc-indicador__apoio { font-size: .8rem; color: var(--wc-texto-suave); }
+.wc-indicador--alerta { background: #3a2a08; border-color: #6b4e0e; }
+.wc-indicador--alerta .wc-indicador__valor { color: var(--wc-ambar-claro); }
+.wc-indicador--perigo { background: #3b1220; border-color: #6b1d30; }
+.wc-indicador--perigo .wc-indicador__valor { color: var(--wc-negativo-texto); }
+
+/* Botões */
+.wc-btn-primario {
+  background: var(--wc-ambar); color: #111; border: 0; border-radius: 10px;
+  font-weight: 700; padding: .6rem 1rem;
+}
+.wc-btn-primario:hover, .wc-btn-primario:focus { background: #fbbf24; color: #111; }
+.wc-btn-secundario {
+  background: transparent; color: var(--wc-texto); border: 1px solid #2b3a5c;
+  border-radius: 10px; padding: .6rem 1rem;
+}
+.wc-btn-secundario:hover, .wc-btn-secundario:focus { background: var(--wc-superficie); color: #fff; }
+
+/* Lista de movimentações */
+.wc-lista { background: var(--wc-superficie-2); border: 1px solid var(--wc-borda); border-radius: 14px; padding: .25rem 1rem; }
+.wc-lista__item {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: .7rem 0; border-bottom: 1px solid #1f2a44; color: inherit; text-decoration: none;
+}
+.wc-lista__item:last-child { border-bottom: 0; }
+a.wc-lista__item:hover .wc-lista__titulo { text-decoration: underline; }
+.wc-lista__titulo { min-width: 0; overflow-wrap: anywhere; }
+.wc-lista__sub { font-size: .78rem; color: var(--wc-texto-suave); }
+.wc-lista__valor { font-weight: 600; white-space: nowrap; }
+.wc-marcador { display: inline-block; width: .6rem; height: .6rem; border-radius: 2px; margin-right: .45rem; background: var(--wc-ambar); }
+.wc-marcador--credito { background: var(--wc-positivo); }
+.wc-marcador--debito { background: var(--wc-negativo); }
+
+/* Linha do tempo */
+.wc-tempo { list-style: none; padding-left: 0; margin: 0; }
+.wc-tempo li { position: relative; padding: 0 0 1rem 1.6rem; border-left: 2px solid var(--wc-borda); margin-left: .4rem; }
+.wc-tempo li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.wc-tempo li::before {
+  content: ""; position: absolute; left: -7px; top: .2rem; width: 12px; height: 12px;
+  border-radius: 50%; background: var(--wc-ambar); border: 2px solid var(--wc-bg);
+}
+.wc-tempo li.wc-tempo--ok::before { background: var(--wc-positivo); }
+.wc-tempo li.wc-tempo--nao::before { background: var(--wc-negativo); }
+
+/* Ranking */
+.wc-ranking { display: grid; grid-template-columns: 1.4rem 1fr auto; column-gap: .6rem; row-gap: .75rem; align-items: center; }
+.wc-ranking__pos { font-weight: 700; }
+
+/* Formulários e tabelas no tema */
+.form-control, .form-select {
+  background-color: var(--wc-superficie-2); border-color: var(--wc-borda); color: var(--wc-texto);
+}
+.form-control:focus, .form-select:focus {
+  background-color: var(--wc-superficie-2); color: var(--wc-texto);
+  border-color: var(--wc-ambar); box-shadow: 0 0 0 .2rem rgba(245, 158, 11, .2);
+}
+.table { --bs-table-bg: transparent; --bs-table-border-color: var(--wc-borda); }
+.card { background: var(--wc-superficie); border-color: var(--wc-borda); border-radius: 14px; }
+.nav-pills .nav-link.active { background: var(--wc-ambar); color: #111; }
+.nav-pills .nav-link { color: var(--wc-texto-suave); }
+.alert { border-radius: 12px; }
+
+/* Transferência (pedido de empréstimo) */
+.wc-transferencia__seta { font-size: 1.6rem; color: var(--wc-ambar); text-align: center; }
+.wc-valor-grande { font-size: 1.6rem; font-weight: 700; }
+
+@media (min-width: 992px) {
+  /* Coluna lateral do painel: acompanha a rolagem; se for mais alta que a tela, rola por dentro
+     (assim as aprovações pendentes nunca ficam escondidas). */
+  .wc-fixo { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+}

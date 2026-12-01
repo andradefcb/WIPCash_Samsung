@@ -1,58 +1,29 @@
 {% extends "base.html" %}
-{% load dinheiro %}
 {% block title %}Extrato {{ linha.nome }} - WIP Cash{% endblock %}
+{% block subtitulo %}extrato{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
-  <div>
-    <h1 class="h3 mb-0">{{ linha.nome }}</h1>
-    <span class="text-muted small">{{ linha.codigo_sap }} · Líder: {{ lider_atual|default:"sem líder" }}</span>
-  </div>
-  {% if pode_pedir %}
-  <a href="{% url 'emprestimos:novo' linha.pk %}" class="btn btn-primary">Pedir empréstimo</a>
-  {% endif %}
-  <form method="get" class="d-flex align-items-center gap-2">
-    <label for="competencia" class="form-label mb-0">Competência</label>
-    <select name="competencia" id="competencia" class="form-select form-select-sm" onchange="this.form.submit()">
-      {% for c in competencias %}
-      <option value="{{ c|date:'Y-m' }}"{% if c == competencia %} selected{% endif %}>{{ c|date:"m/Y" }}</option>
-      {% endfor %}
-    </select>
-    <noscript><button type="submit" class="btn btn-sm btn-secondary">Ver</button></noscript>
-  </form>
-</div>
-
-<div class="row g-3 mb-4">
-  <div class="col-md-4"><div class="card"><div class="card-body">
-    <div class="small text-muted">Saldo</div>
-    <div class="h4 mb-0 {% if resumo.saldo < 0 %}text-danger{% else %}text-success{% endif %}">{{ resumo.saldo|usd }}</div>
-  </div></div></div>
-  <div class="col-md-4"><div class="card"><div class="card-body">
-    <div class="small text-muted">Orçamento</div>
-    <div class="h4 mb-0">{% if resumo.orcamento is not None %}{{ resumo.orcamento|usd }}{% else %}—{% endif %}</div>
-  </div></div></div>
-  <div class="col-md-4"><div class="card"><div class="card-body">
-    <div class="small text-muted">Consumido</div>
-    <div class="h4 mb-0">{{ resumo.consumido|usd }}</div>
-  </div></div></div>
-</div>
-
-<div class="card shadow-sm">
-  <div class="table-responsive">
-    <table class="table table-sm table-striped mb-0">
-      <thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th class="text-end">Valor</th></tr></thead>
-      <tbody>
-        {% for l in lancamentos %}
-        <tr>
-          <td>{% if l.data_scrap %}<span title="Data do scrap; lançado em {{ l.criado_em|date:'d/m/Y H:i' }}">{{ l.data_scrap|date:"d/m/Y" }}</span>{% else %}{{ l.criado_em|date:"d/m/Y H:i" }}{% endif %}</td>
-          <td>{{ l.get_tipo_display }}</td>
-          <td>{{ l.descricao }}</td>
-          <td class="text-end {% if l.valor < 0 %}text-danger{% else %}text-success{% endif %}">{{ l.valor|usd }}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="4" class="text-center text-muted py-3">Nenhum lançamento nesta competência.</td></tr>
+<div style="max-width: 760px">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-0">{{ linha.nome }}</h1>
+      <span class="wc-rotulo">{{ linha.codigo_sap }} · Líder: {{ lider_atual|default:"sem líder" }}</span>
+    </div>
+    <form method="get" class="d-flex align-items-center gap-2">
+      <label for="competencia" class="wc-rotulo mb-0">Competência</label>
+      <select name="competencia" id="competencia" class="form-select form-select-sm" onchange="this.form.submit()">
+        {% for c in competencias %}
+        <option value="{{ c|date:'Y-m' }}"{% if c == competencia %} selected{% endif %}>{{ c|date:"m/Y" }}</option>
         {% endfor %}
-      </tbody>
-    </table>
+      </select>
+      <noscript><button type="submit" class="btn btn-sm wc-btn-secundario">Ver</button></noscript>
+    </form>
+  </div>
+
+  {% include "carteiras/_carteira_topo.html" with item=resumo pode_pedir=pode_pedir mostrar_extrato=False %}
+
+  <h2 class="h6 wc-rotulo text-uppercase mb-2">Movimentações de {{ competencia|date:"m/Y" }}</h2>
+  <div class="wc-lista">
+    {% for l in lancamentos %}{% include "componentes/_movimentacao.html" %}{% empty %}<p class="wc-rotulo my-2">Nenhum lançamento nesta competência.</p>{% endfor %}
   </div>
 </div>
 {% endblock %}

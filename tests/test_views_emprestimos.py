@@ -127,7 +127,7 @@ def test_lista_abas_e_badge(client, pedido, lider, lider_b, supervisor):
     r = client.get("/emprestimos/")
     assert r.status_code == 200
     assert f"/emprestimos/{pedido.pk}/" in r.content.decode()
-    assert 'badge' in r.content.decode()
+    assert 'wc-selo wc-selo--alerta">1<' in r.content.decode()  # contador de pendências no menu
     client.force_login(lider)
     html = client.get("/emprestimos/?aba=enviados").content.decode()
     assert f"/emprestimos/{pedido.pk}/" in html
@@ -193,3 +193,29 @@ def test_pedido_de_mes_anterior_nao_mostra_aceitar_nem_aprovar(
     assert "Aceitar" not in html and "Aprovar" not in html
     client.force_login(lider)
     assert "Cancelar" in client.get(f"/emprestimos/{pedido.pk}/").content.decode()
+
+
+def test_novo_pedido_no_estilo_transferencia(client, lider, linha, linha_b, com_saldo):
+    client.force_login(lider)
+    html = client.get(f"/emprestimos/novo/{linha.pk}/").content.decode()
+    assert "Sua linha (recebe)" in html and "Pedir à linha (empresta)" in html
+    assert "US$ 100,00" in html  # saldo da linha solicitante
+    assert "wc-btn-primario" in html
+
+
+def test_detalhe_aprovado_mostra_selo_verde(client, pedido, lider, lider_b, supervisor, coordenador,
+                                            supervisor_b, coordenador_b):
+    from emprestimos.services import decidir_chefia, responder_credor
+    responder_credor(pedido, lider_b, aceita=True)
+    for u in (supervisor, coordenador, supervisor_b, coordenador_b):
+        decidir_chefia(pedido, u, aprova=True)
+    client.force_login(lider)
+    html = client.get(f"/emprestimos/{pedido.pk}/").content.decode()
+    assert 'wc-selo wc-selo--ok">Aprovado' in html
+    assert 'class="wc-tempo' in html
+
+
+def test_lista_em_itens_de_extrato(client, pedido, lider):
+    client.force_login(lider)
+    html = client.get("/emprestimos/?aba=enviados").content.decode()
+    assert 'class="wc-lista__item' in html and "US$ 50,00" in html

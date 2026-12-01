@@ -31,14 +31,14 @@ def test_painel_mostra_estouradas_primeiro(client, admin_user, linha, linha_b):
     r = client.get("/gestao/")
     assert r.status_code == 200
     # Linha 2 estourada vem antes de Linha 1, apesar da ordem por nome
-    assert [c["linha"].nome for c in r.context["cartoes"]] == ["Linha 2", "Linha 1"]
+    assert [i.linha.nome for i in r.context["r"].linhas] == ["Linha 2", "Linha 1"]
     assert "Aprovações pendentes" in r.content.decode()
 
 
 def test_painel_sem_estouro_ordena_por_nome(client, admin_user, linha, linha_b):
     client.force_login(admin_user)
     r = client.get("/gestao/")
-    assert [c["linha"].nome for c in r.context["cartoes"]] == ["Linha 1", "Linha 2"]
+    assert [i.linha.nome for i in r.context["r"].linhas] == ["Linha 1", "Linha 2"]
 
 
 def test_supervisor_associa_lider(client, supervisor, linha, lider_b):

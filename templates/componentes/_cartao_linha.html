@@ -1,0 +1,16 @@
+{% load dinheiro %}
+{% comment %}Cartão de linha. Uso: {% include "componentes/_cartao_linha.html" with item=<LinhaPainel> link=True grande=False %}{% endcomment %}
+<{% if link %}a href="{% url 'carteiras:extrato' item.linha.pk %}"{% else %}div{% endif %} class="wc-cartao{% if item.estourada %} wc-cartao--estouro{% endif %}">
+  <div class="wc-cartao__topo">
+    <span class="wc-chip"></span>
+    {% if item.estourada %}<span class="wc-selo">⚠ estourada</span>{% endif %}
+  </div>
+  <div class="wc-cartao__nome">{{ item.linha.codigo_sap }} — {{ item.linha.nome }} · {{ item.lider|default:"sem líder" }}</div>
+  <div class="wc-saldo{% if grande %} wc-saldo--grande{% endif %} {% if item.estourada %}wc-valor-negativo{% else %}wc-valor-positivo{% endif %}">{{ item.saldo|usd }}</div>
+  <div class="mt-2">{% include "componentes/_barra_consumo.html" with pct=item.pct_consumo faixa=item.faixa %}</div>
+  <div class="wc-cartao__rodape">
+    <span>{% if item.pct_consumo is None %}sem orçamento{% else %}{{ item.pct_consumo }}% consumido{% endif %}</span>
+    <span>{% if item.orcamento is not None %}orç. {{ item.orcamento|usd }}{% endif %}</span>
+  </div>
+  {% if grande %}<div class="wc-cartao__numero">{{ item.linha.codigo_sap }} •••• {{ competencia|date:"m/Y" }}</div>{% endif %}
+</{% if link %}a{% else %}div{% endif %}>

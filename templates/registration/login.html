@@ -1,28 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Entrar - WIP Cash{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-5 col-lg-4">
-    <div class="card shadow-sm">
-      <div class="card-body">
-        <h1 class="h4 mb-3">Entrar</h1>
-        {% if form.errors %}
-        <div class="alert alert-danger">Usuário ou senha incorretos.</div>
-        {% endif %}
-        <form method="post">
-          {% csrf_token %}
-          <div class="mb-3">
-            <label class="form-label" for="id_username">Usuário</label>
-            <input class="form-control" type="text" name="username" id="id_username" autofocus required autocomplete="username">
-          </div>
-          <div class="mb-3">
-            <label class="form-label" for="id_password">Senha</label>
-            <input class="form-control" type="password" name="password" id="id_password" required autocomplete="current-password">
-          </div>
-          <input type="hidden" name="next" value="{{ next }}">
-          <button type="submit" class="btn btn-primary w-100">Entrar</button>
-        </form>
+<div class="row justify-content-center pt-md-5">
+  <div class="col-md-6 col-lg-4">
+    <div class="wc-caixa p-4">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="wc-chip"></span>
+        <span class="fs-4 fw-bold">WIP Cash</span>
       </div>
+      <p class="wc-rotulo mb-4">Carteira de scrap das linhas de produção</p>
+      {% if form.errors %}
+      <div class="alert alert-danger">Usuário ou senha incorretos.</div>
+      {% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label" for="id_username">Usuário</label>
+          <input class="form-control" type="text" name="username" id="id_username" autofocus required autocomplete="username">
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="id_password">Senha</label>
+          <input class="form-control" type="password" name="password" id="id_password" required autocomplete="current-password">
+        </div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn wc-btn-primario w-100">Entrar</button>
+      </form>
     </div>
   </div>
 </div>

@@ -1,7 +1,20 @@
 {% extends "base.html" %}
 {% block title %}Minhas linhas - WIP Cash{% endblock %}
 {% block content %}
-<h1 class="h3 mb-1">Minhas linhas</h1>
-<p class="text-muted">Competência {{ competencia|date:"m/Y" }}</p>
-{% include "carteiras/_cartoes.html" %}
+<div class="d-flex justify-content-between align-items-baseline mb-3">
+  <h1 class="h4 mb-0">Olá, {{ user.get_full_name|default:user.username }}</h1>
+  <span class="wc-rotulo">Competência {{ competencia|date:"m/Y" }}</span>
+</div>
+
+{% for c in carteiras %}
+<section class="mb-5" style="max-width: 760px">
+  {% include "carteiras/_carteira_topo.html" with item=c.item pode_pedir=c.pode_pedir mostrar_extrato=True %}
+  <h2 class="h6 wc-rotulo text-uppercase mb-2">Últimas movimentações</h2>
+  <div class="wc-lista">
+    {% for l in c.ultimas %}{% include "componentes/_movimentacao.html" %}{% empty %}<p class="wc-rotulo my-2">Nenhuma movimentação neste mês.</p>{% endfor %}
+  </div>
+</section>
+{% empty %}
+<div class="wc-caixa text-center py-5">Você ainda não é responsável por nenhuma linha.</div>
+{% endfor %}
 {% endblock %}
