@@ -9,7 +9,9 @@
   <style>{% include "_tema.css" %}</style>
 </head>
 <body>
-<nav class="wc-topo navbar navbar-expand-md navbar-dark mb-4">
+{% with rm=request.resolver_match %}
+{% with ns=rm.namespace un=rm.url_name %}
+<nav class="wc-topo navbar navbar-expand-lg navbar-dark mb-4">
   <div class="container">
     <a class="navbar-brand" href="{% url 'home' %}">WIP Cash<span class="wc-subtitulo">| {% block subtitulo %}carteira de scrap{% endblock %}</span></a>
     {% if user.is_authenticated %}
@@ -17,33 +19,58 @@
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="menu">
-      <ul class="navbar-nav me-auto">
+      <ul class="navbar-nav me-auto gap-lg-1">
         {% if user.papel == "lider" %}
-        <li class="nav-item"><a class="nav-link" href="{% url 'carteiras:minhas_linhas' %}">Minhas linhas</a></li>
+        <li class="nav-item"><a class="nav-link wc-nav-link{% if ns == 'carteiras' and un == 'minhas_linhas' or ns == 'carteiras' and un == 'extrato' %} active" aria-current="page{% endif %}" href="{% url 'carteiras:minhas_linhas' %}"><span class="wc-nav-icone" aria-hidden="true">▤</span>Minhas linhas</a></li>
         {% endif %}
         {% if user.papel == "supervisor" or user.papel == "coordenador" or user.papel == "admin" or user.is_superuser %}
-        <li class="nav-item"><a class="nav-link" href="{% url 'carteiras:painel' %}">Painel</a></li>
-        <li class="nav-item"><a class="nav-link" href="{% url 'carteiras:associacao' %}">Associação</a></li>
-        <li class="nav-item"><a class="nav-link" href="{% url 'scrap:lancar' %}">Lançar scrap</a></li>
+        <li class="nav-item"><a class="nav-link wc-nav-link{% if ns == 'carteiras' and un == 'painel' or ns == 'carteiras' and un == 'extrato' and user.papel != 'lider' %} active" aria-current="page{% endif %}" href="{% url 'carteiras:painel' %}"><span class="wc-nav-icone" aria-hidden="true">◫</span>Painel</a></li>
+        <li class="nav-item"><a class="nav-link wc-nav-link{% if ns == 'carteiras' and un == 'associacao' %} active" aria-current="page{% endif %}" href="{% url 'carteiras:associacao' %}"><span class="wc-nav-icone" aria-hidden="true">⇆</span>Associação</a></li>
+        <li class="nav-item"><a class="nav-link wc-nav-link{% if ns == 'scrap' and un == 'lancar' %} active" aria-current="page{% endif %}" href="{% url 'scrap:lancar' %}"><span class="wc-nav-icone" aria-hidden="true">＋</span>Lançar scrap</a></li>
         {% endif %}
-        {% if user.papel == "admin" or user.is_superuser %}
-        <li class="nav-item"><a class="nav-link" href="{% url 'scrap:importar' %}">Importar scrap</a></li>
-        <li class="nav-item"><a class="nav-link" href="{% url 'carteiras:ajuste' %}">Ajuste</a></li>
-        {% endif %}
-        <li class="nav-item"><a class="nav-link" href="{% url 'emprestimos:lista' %}">Empréstimos{% pendencias_emprestimo user as n_pend %}{% if n_pend %} <span class="wc-selo wc-selo--alerta">{{ n_pend }}</span>{% endif %}</a></li>
-        {% if user.is_staff %}
-        <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Administração</a></li>
+        <li class="nav-item"><a class="nav-link wc-nav-link{% if ns == 'emprestimos' %} active" aria-current="page{% endif %}" href="{% url 'emprestimos:lista' %}"><span class="wc-nav-icone" aria-hidden="true">⇄</span>Empréstimos{% pendencias_emprestimo user as n_pend %}{% if n_pend %} <span class="wc-selo wc-selo--alerta">{{ n_pend }}</span>{% endif %}</a></li>
+        {% if user.papel == "admin" or user.is_superuser or user.is_staff %}
+        <li class="nav-item dropdown">
+          <a class="nav-link wc-nav-link dropdown-toggle{% if ns == 'scrap' and un != 'lancar' or ns == 'carteiras' and un == 'ajuste' %} active" aria-current="page{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="wc-nav-icone" aria-hidden="true">⚙</span>Administração</a>
+          <ul class="dropdown-menu wc-dropdown" id="menu-admin">
+            {% if user.papel == "admin" or user.is_superuser %}
+            <li><a class="dropdown-item" href="{% url 'scrap:importar' %}">⇪ Importar scrap</a></li>
+            <li><a class="dropdown-item" href="{% url 'scrap:historico' %}">☰ Histórico de importações</a></li>
+            <li><a class="dropdown-item" href="{% url 'carteiras:ajuste' %}">± Ajuste de saldo</a></li>
+            {% endif %}
+            {% if user.is_staff %}
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{% url 'admin:index' %}">⌘ Painel técnico</a></li>
+            {% endif %}
+          </ul>
+        </li>
         {% endif %}
       </ul>
-      <span class="navbar-text me-3">{{ user.get_full_name|default:user.username }}</span>
-      <form method="post" action="{% url 'logout' %}" class="d-inline">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-sm wc-btn-secundario py-1">Sair</button>
-      </form>
+
+      <div class="dropdown">
+        <button class="wc-usuario dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="wc-avatar" aria-hidden="true">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</span>
+          <span class="wc-usuario__texto">
+            <span class="wc-usuario__nome">{{ user.get_full_name|default:user.username }}</span>
+            <span class="wc-usuario__papel">{{ user.get_papel_display }}</span>
+          </span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end wc-dropdown">
+          <li><span class="dropdown-item-text wc-rotulo">Entrou como {{ user.username }}</span></li>
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="dropdown-item">⏻ Sair</button>
+            </form>
+          </li>
+        </ul>
+      </div>
     </div>
     {% endif %}
   </div>
 </nav>
+{% endwith %}{% endwith %}
 <main class="container pb-5">
   {% for message in messages %}
   <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %}" role="alert">{{ message }}</div>

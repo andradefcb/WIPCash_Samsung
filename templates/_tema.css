@@ -41,8 +41,40 @@ body { background: var(--wc-bg); color: var(--wc-texto); min-height: 100vh; }
 }
 .wc-topo .navbar-brand { font-weight: 800; letter-spacing: .3px; }
 .wc-topo .wc-subtitulo { font-weight: 400; opacity: .6; font-size: .8rem; margin-left: .35rem; }
-.wc-topo .nav-link { color: rgba(232, 236, 244, .75); }
+.wc-topo { padding-top: .35rem; padding-bottom: .35rem; }
+.wc-topo .nav-link { color: rgba(232, 236, 244, .72); }
 .wc-topo .nav-link:hover, .wc-topo .nav-link:focus { color: #fff; }
+.wc-nav-link { display: flex; align-items: center; gap: .4rem; border-radius: 8px; padding: .45rem .7rem !important; }
+.wc-nav-link:hover { background: rgba(255, 255, 255, .05); }
+.wc-topo .wc-nav-link.active {
+  color: #fff; background: rgba(245, 158, 11, .12);
+  box-shadow: inset 0 -2px 0 var(--wc-ambar);
+}
+.wc-nav-icone { color: var(--wc-ambar); font-size: .95rem; width: 1rem; text-align: center; }
+
+/* Usuário (canto direito) */
+.wc-usuario {
+  display: flex; align-items: center; gap: .55rem; background: transparent; border: 0;
+  color: var(--wc-texto); padding: .25rem .4rem; border-radius: 10px;
+}
+.wc-usuario:hover, .wc-usuario:focus { background: rgba(255, 255, 255, .06); }
+.wc-avatar {
+  width: 34px; height: 34px; border-radius: 50%; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #fcd34d, #f59e0b); color: #111; font-weight: 800;
+}
+.wc-usuario__texto { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+.wc-usuario__nome { font-weight: 600; font-size: .88rem; }
+.wc-usuario__papel { font-size: .72rem; color: var(--wc-ambar-claro); }
+
+/* Menus suspensos */
+.wc-dropdown {
+  --bs-dropdown-bg: var(--wc-superficie); --bs-dropdown-border-color: var(--wc-borda);
+  --bs-dropdown-link-color: var(--wc-texto); --bs-dropdown-link-hover-bg: rgba(245, 158, 11, .12);
+  --bs-dropdown-link-hover-color: #fff; --bs-dropdown-link-active-bg: var(--wc-ambar);
+  --bs-dropdown-link-active-color: #111; --bs-dropdown-divider-bg: var(--wc-borda);
+  border-radius: 12px; box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
+}
 
 /* Superfícies */
 .wc-caixa {
