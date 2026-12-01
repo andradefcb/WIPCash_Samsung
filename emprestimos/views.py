@@ -5,7 +5,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from carteiras.services import competencia_atual, linhas_lideradas, linhas_visiveis
+from carteiras.services import competencia_atual, linhas_lideradas, linhas_visiveis, saldo
 from core.permissions import e_admin
 
 from .forms import PedidoForm
@@ -69,7 +69,9 @@ def novo(request, linha_pk):
         else:
             messages.success(request, "Pedido de empréstimo enviado à linha credora.")
             return redirect("emprestimos:detalhe", pk=pedido.pk)
-    return render(request, "emprestimos/novo.html", {"form": form, "linha": linha})
+    return render(request, "emprestimos/novo.html", {
+        "form": form, "linha": linha, "saldo_linha": saldo(linha),
+    })
 
 
 @login_required

@@ -1,32 +1,27 @@
 {% extends "base.html" %}
 {% load dinheiro %}
 {% block title %}Empréstimos - WIP Cash{% endblock %}
+{% block subtitulo %}empréstimos{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Empréstimos</h1>
-<ul class="nav nav-tabs mb-3">
-  {% for chave, rotulo in abas %}
-  <li class="nav-item"><a class="nav-link{% if aba == chave %} active{% endif %}" href="?aba={{ chave }}">{{ rotulo }}</a></li>
-  {% endfor %}
-</ul>
-<div class="card shadow-sm">
-  <div class="table-responsive">
-    <table class="table table-sm table-striped mb-0">
-      <thead><tr><th>#</th><th>Solicitante</th><th>Credora</th><th class="text-end">Valor</th><th>Status</th><th>Data</th></tr></thead>
-      <tbody>
-        {% for p in pedidos %}
-        <tr>
-          <td><a href="{% url 'emprestimos:detalhe' p.pk %}">#{{ p.pk }}</a></td>
-          <td>{{ p.solicitante.nome }}</td>
-          <td>{{ p.credora.nome }}</td>
-          <td class="text-end">{{ p.valor|usd }}</td>
-          <td><span class="badge text-bg-secondary">{{ p.get_status_display }}</span></td>
-          <td>{{ p.criado_em|date:"d/m/Y H:i" }}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="6" class="text-center text-muted py-3">Nenhum pedido nesta aba.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+<div style="max-width: 860px">
+  <h1 class="h4 mb-3">Empréstimos</h1>
+  <ul class="nav nav-pills gap-2 mb-3">
+    {% for chave, rotulo in abas %}
+    <li class="nav-item"><a class="nav-link{% if aba == chave %} active{% endif %}" href="?aba={{ chave }}">{{ rotulo }}</a></li>
+    {% endfor %}
+  </ul>
+  <div class="wc-lista">
+    {% for p in pedidos %}
+    <a class="wc-lista__item" href="{% url 'emprestimos:detalhe' p.pk %}">
+      <div class="wc-lista__titulo">
+        <span class="wc-marcador"></span>#{{ p.pk }} · {{ p.solicitante.codigo_sap }} {{ p.solicitante.nome }} ← {{ p.credora.codigo_sap }} {{ p.credora.nome }}
+        <div class="wc-lista__sub">{{ p.criado_em|date:"d/m/Y H:i" }} · {% include "emprestimos/_selo_status.html" with p=p %}</div>
+      </div>
+      <div class="wc-lista__valor">{{ p.valor|usd }}</div>
+    </a>
+    {% empty %}
+    <p class="wc-rotulo my-2">Nenhum pedido nesta aba.</p>
+    {% endfor %}
   </div>
 </div>
 {% endblock %}

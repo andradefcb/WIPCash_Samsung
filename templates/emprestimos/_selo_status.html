@@ -1,0 +1,1 @@
+<span class="wc-selo{% if p.status == 'APROVADO' %} wc-selo--ok{% elif p.status == 'AGUARDANDO_CREDOR' or p.status == 'AGUARDANDO_APROVACAO' %} wc-selo--alerta{% elif p.status == 'RECUSADO' or p.status == 'REJEITADO' %} wc-selo--perigo{% endif %}">{{ p.get_status_display }}</span>
